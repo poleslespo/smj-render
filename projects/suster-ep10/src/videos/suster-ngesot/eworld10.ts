@@ -8,7 +8,8 @@
 // pool flush. Painters/actors get the ambient-gated time (ambT10) so the
 // L12 lull and the L16a hening freeze idle life too.
 import * as THREE from "three";
-import { Pen, bodyBack } from "../layang/toon";
+import { Pen } from "../layang/toon";
+import { bodyBack } from "../banaspati/cast9";
 import { Pool, Actor, Fx, SU } from "../layang/cards";
 import { fxContact } from "../layang/toon";
 import { PuskesmasWorld } from "./pworld";
