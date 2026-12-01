@@ -271,7 +271,7 @@ export const stageAt10 = (f: number): EpStage => {
       // not move and she strains against the steps
       st.rig = "FLASHBACK"; st.chair = "hidden";
       if (sub === 0) st.mirah = M(-1.0, -2.97, { mode: "stand", y: 0.68, scale: 0.88, tilt: Math.sin(u * Math.PI * 2) * 0.02 + u * 0.035 });
-      else st.mirah = M(-1.0, -2.85, { ph: 0.5 + u * 0.35, scale: 1.05 });
+      else st.mirah = M(-1.0, -2.85, { ph: 0.5 + u * 0.35, scale: 1.05, y: 0.62 });
       break;
     case 23: // L24 FLASHBACK: the bell; she refuses the chair and starts
       // dragging herself; then the long drag down the corridor (montage)
@@ -279,9 +279,9 @@ export const stageAt10 = (f: number): EpStage => {
       st.lamp = sub === 0;
       if (sub === 0) break;
       if (sub === 1) {
-        st.mirah = M(-1.0, -2.85, { ph: lerp(0.05, 0.28, u), scale: 1.05 });
-        st.petugas = C(-0.35, -1.5, "neutral", { scale: 0.92 });
-        st.petugas2 = C(0.35, -2.3, "neutral", { scale: 0.92 });
+        st.mirah = M(-1.0, -2.85, { ph: lerp(0.05, 0.28, u), scale: 1.05, y: 0.62 });
+        st.petugas = C(0.45, -3.35, "neutral", { scale: 0.92 });
+        st.petugas2 = C(0.55, -2.95, "neutral", { scale: 0.92 });
       } else {
         const z = lerp(5.0, 9.0, u);
         st.mirah = M(-0.95, z, { ph: ((z - 5.0) / DRAG_M) % 1 });
@@ -367,7 +367,7 @@ const KEYS: Key[] = [
   S(9, 0, hold([0.55, 0.85, 14.9], [-0.75, 0.25, 17.3])),                  // L10a crouched at the door, scattering flour (hand + sack in frame)
   S(9, 1, hold([1.45, 1.6, 14.6], [-0.85, 0.7, 18.6])),                    // L10b pushing the wheelchair south
   S(9, 2, hold([-0.5, 1.3, 9.6], [1.55, 0.9, 12.2])),                      // L10c S15 MW Gudang: chaining it, crouched
-  S(10, 0, hold([3.6, 1.5, -1.5], [1.9, 0.95, -1.85])),                    // L11a POS vigil crouch: phone panning
+  S(10, 0, hold([4.25, 1.7, -0.45], [2.25, 0.85, -1.95])),                // L11a POS vigil crouch: phone panning (pulled back — v2 QC: was a giant back-of-head at 0.85 m)
   S(10, 1, hold([4.15, 1.6, -3.5], [1.85, 1.05, -2.92])),                  // L11b POS: standing at the glass, recording
   S(11, 0, hold([-1.2, 1.5, 3.5], [2.4, 1.0, -2.0])),                      // L12a the lull: the lit pos across the dark (locked)
   S(11, 1, hold([-0.5, 2.02, 15.15], [-1.56, 2.02, 16.7])),                // L12b S4 INS bell x2
@@ -394,16 +394,16 @@ const KEYS: Key[] = [
   S(21, 1, hold([-1.3, 1.65, 11.6], [-0.5, 0.5, 18.3])),                   // L22b S8 W: Jaka walks to Ruang Tiga
   S(21, 2, hold([0.72, 1.5, 14.15], [-1.5, 1.28, 17.3])),                  // L22c S1: his hand on the door
   S(22, 0, hold([0.95, 1.45, 0.55], [-0.95, 1.38, -2.95])),                // L23a S12 MW stairs: Mirah teetering at the top step
-  S(22, 1, hold([0.2, 0.5, -1.2], [-1.1, 0.35, -3.1])),                    // L23b S12 low: legs won't move, straining
+  S(22, 1, hold([0.75, 1.15, -1.35], [-1.0, 0.55, -2.85])),                // L23b stairs: legs won't move, straining (close east post over the open side — v2 QC: farther posts left her small + camouflaged against the grey steps)
   S(23, 0, hold([-0.5, 2.02, 15.15], [-1.56, 2.02, 16.7])),                // L24a S4 INS bell (flashback)
-  S(23, 1, hold([0.7, 1.3, -0.6], [-1.15, 0.75, -3.3])),                   // L24b S12 MW refusal: she starts dragging anyway
+  S(23, 1, hold([0.85, 1.2, -1.2], [-1.0, 0.55, -2.9])),                   // L24b stairs refusal: she starts dragging anyway (close east post — v2 QC: farther posts left her small + camouflaged + a foreground card blob)
   S(23, 2, hold([0.85, 1.55, 19.9], [-0.55, 0.55, 9.0])),                  // L24c locked from Ruang Tiga: the long drag approaches
   S(24, 0, hold([0.9, 0.5, 19.3], [-1.1, 0.3, 17.4])),                     // L25a S9 west variant: the last pulls
   S(24, 1, hold([0.72, 1.5, 14.15], [-1.5, 1.28, 17.3])),                  // L25b S1 MW breath stops; attendant hurries in
   S(25, 0, hold([0.85, 1.45, 14.6], [-1.15, 0.95, 18.2])),                 // L26a S13 MW ritual: the door opens
   S(25, 1, hold([1.35, 1.5, 15.8], [-1.2, 0.8, 19.3])),                    // L26b positioning the wheelchair square to the door
   S(26, 0, hold([54.5, 2.0, 41.5], [60.3, 1.8, 31.0])),                    // L27a DEPAN: morning yard, Jaka crosses to the facade
-  S(26, 1, hold([-0.55, 1.12, 17.0], [-1.56, 1.08, 17.85])),               // L27b S10 INS: crouched over the wet palm print
+  S(26, 1, hold([0.35, 1.25, 16.35], [-1.25, 0.8, 17.75])),                // L27b INS: crouched over the wet palm print (pulled back — v2 QC: Jaka was cropped out of the old post)
   S(26, 2, hold([0.72, 1.5, 14.15], [-1.5, 1.28, 17.3])),                  // L27c S1: standing at the door, hand beside the print
 ];
 export const camAt10 = (f: number): Cam => runKeys(KEYS, f);
@@ -414,6 +414,6 @@ export const dofAt10 = (f: number): { cInf: number; focus: V3 } => {
   const c = camAt10(f);
   if (line === 16 && sub === 0) return { cInf: 9, focus: [-1.02, 0.62, 18.55] };
   if (line === 19 && sub === 1) return { cInf: 5.5, focus: [-1.56, 1.08, 17.85] };
-  if (line === 26 && sub === 1) return { cInf: 5.5, focus: [-1.56, 1.08, 17.85] };
+  if (line === 26 && sub === 1) return { cInf: 5.5, focus: [-1.25, 0.8, 17.75] };
   return { cInf: 4.5, focus: c.look };
 };
