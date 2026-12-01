@@ -1,6 +1,8 @@
 // Ep.10 episode world — the approved Puskesmas set (pworld, episode mode)
-// + the cast: Jaka as the Tripo GLB (jaka.ts), Mirah and Bu Warti as REAL
-// 3D actors in the set's own system (mirah3d.ts / buwarti3d.ts — the flat
+// + the cast: Jaka, Mirah and Bu Warti all as REAL procedural 3D actors
+// in the set's own system (jaka3d.ts / mirah3d.ts / buwarti3d.ts — the
+// Tripo GLB Jaka was retired 1 Dec 21:17: it could not move fluidly;
+// the flat
 // cards read as pasted stickers next to the mesh cast and were rejected),
 // Petugas Lama still a template-system card (cast10 painter on the layang
 // Pool/Actor machinery, seen from behind). Per-frame: planner (story10)
@@ -15,7 +17,7 @@ import { fxContact } from "../layang/toon";
 import { PuskesmasWorld } from "./pworld";
 import { stageAt10, camAt10, ambT10, lineAt } from "./story10";
 import { washFor, lidAt10, PETUGAS, SEED_PETUGAS } from "./cast10";
-import { JakaActor } from "./jaka";
+import { JakaActor3D } from "./jaka3d";
 import { MirahActor3D } from "./mirah3d";
 import { BuWartiActor3D } from "./buwarti3d";
 
@@ -28,7 +30,7 @@ const bodyGeo = (() => { const g = new THREE.PlaneGeometry(600 * SU, 1000 * SU);
 export class SusterEpisodeWorld {
   root = new THREE.Group();
   set = new PuskesmasWorld();
-  jaka: JakaActor;
+  jaka: JakaActor3D;
   private pool = new Pool();
   private mirah: Actor; private petugas: Actor; private petugas2: Actor;
   private mirah3d = new MirahActor3D();
@@ -39,15 +41,20 @@ export class SusterEpisodeWorld {
    *  stand mode — frontal, warm, tight on her — so her warm skin and face
    *  read clearly against the still-dim stairs. */
   private standKey = new THREE.SpotLight("#ffc182", 0, 11, 0.55, 0.9, 1.7);
+  /** subject fill (user verdict 1 Dec 21:17 — "nge-shoot hitam, enggak
+   *  jelas"): a soft cool fill that follows the shot's primary subject,
+   *  parked between the camera and the subject, so a face/body NEVER
+   *  drowns in the night grade. Mood stays in the set around them. */
+  private fill = new THREE.PointLight("#b9c8de", 0, 8, 1.7);
   bwOverride?: BwOverride;
   private fxBlob: Fx;
   focus: [number, number, number] = [-1.5, 1.3, 17.5];
   cInf = 4.5;
 
-  constructor(jaka?: JakaActor) {
+  constructor(jaka?: JakaActor3D) {
     // the GLB loads async — the Episode component loads ONE actor in the
     // outer Remotion tree (delayRender there) and hands it in, populated.
-    this.jaka = jaka ?? new JakaActor();
+    this.jaka = jaka ?? new JakaActor3D();
     this.set.epMode = true;
     this.root.add(this.set.root);
     this.root.add(this.jaka.group);
@@ -55,6 +62,7 @@ export class SusterEpisodeWorld {
     this.root.add(this.buWarti3d.group);
     this.root.add(this.standKey);
     this.root.add(this.standKey.target);
+    this.root.add(this.fill);
     this.jaka.group.visible = false;
     this.mirah = new Actor(this.root, bodyGeo);
     this.petugas = new Actor(this.root, bodyGeo);
@@ -88,6 +96,7 @@ export class SusterEpisodeWorld {
     this.set.doorOpenDeg = st.door;
     this.set.lampOn = st.lamp;
     this.set.chairAt = st.chair;
+    this.set.chairPos = st.chairPos ?? null;
     this.set.epCam = { pos: c.pos, look: c.look, fov: c.fov };
     this.set.focus = this.focus; this.set.cInf = this.cInf;
     // flashlight cone: origin at Jaka's right hand (previous frame's pose is
@@ -154,12 +163,12 @@ export class SusterEpisodeWorld {
       const b = st.buWarti, o = this.bwOverride;
       const x = o?.x ?? b!.x, z = o?.z ?? b!.z;
       const sit = o?.sit ?? b?.sit ?? false;
-      let headYaw = o?.headYaw ?? 0.20 * Math.sin(t * 0.45 + 1.7);
-      if (!o && lineAt(f) === 4) headYaw = -0.55 + 0.05 * Math.sin(t * 0.8);
+      let headYaw = o?.headYaw ?? b?.headYaw ?? 0.20 * Math.sin(t * 0.45 + 1.7);
+      if (!o && b?.headYaw === undefined && lineAt(f) === 4) headYaw = -0.55 + 0.05 * Math.sin(t * 0.8);
       this.buWarti3d.update({
         x, z, yaw: Math.atan2(camX - x, camZ - z),
         sit, lid: o?.lid ?? lidAt10(t, 3), headYaw, headPitch: 0.06,
-        gesture: sit ? "lap" : "chest", t, scale: b?.scale ?? 0.88, seatY: 0.49,
+        gesture: b?.gesture ?? (sit ? "lap" : "chest"), t, scale: b?.scale ?? 0.88, seatY: 0.49,
       });
       this.blob(x, z, 0.78 * (b?.scale ?? 0.88));
     }
@@ -169,6 +178,21 @@ export class SusterEpisodeWorld {
       // 3/4-back framing saves cast and keeps the mystery on Mirah)
       this.stageCard(actor, `petugas-back`, (p) => { bodyBack(p, PETUGAS, SEED_PETUGAS); wash(p); }, cs.x, 0, cs.z, camX, camZ, cs.scale);
       this.blob(cs.x, cs.z, 0.72 * cs.scale);
+    }
+    // ---- subject fill: park it off the primary subject's shoulder,
+    // camera-side, head height; off entirely on SIANG (daylight reads) --
+    {
+      const subj = st.jaka ? { x: st.jaka.x, z: st.jaka.z, h: 1.35 }
+        : st.mirah ? { x: st.mirah.x, z: st.mirah.z, h: st.mirah.mode === "stand" ? 1.3 : 0.55 }
+        : st.buWarti ? { x: st.buWarti.x, z: st.buWarti.z, h: 1.25 }
+        : st.petugas ? { x: st.petugas.x, z: st.petugas.z, h: 1.3 } : null;
+      if (subj && st.rig !== "SIANG") {
+        const dx = camX - subj.x, dz = camZ - subj.z;
+        const dl = Math.max(0.001, Math.hypot(dx, dz));
+        const back = Math.min(1.15, dl * 0.45);
+        this.fill.position.set(subj.x + (dx / dl) * back, subj.h + 0.35, subj.z + (dz / dl) * back);
+        this.fill.intensity = st.rig === "FLASHBACK" ? 2.6 : 3.2;
+      } else this.fill.intensity = 0;
     }
     this.pool.flush();
     for (const a of [this.mirah, this.petugas, this.petugas2]) a.bind();

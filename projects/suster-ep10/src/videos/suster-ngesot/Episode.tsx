@@ -18,7 +18,7 @@ import { LensBlur } from "../layang/lensblur";
 import { GradeEffect, GradeParams } from "../layang/grade";
 import { GRADE_NIGHT_R } from "../banaspati/Rework";
 import { SusterEpisodeWorld, BwOverride } from "./eworld10";
-import { JakaActor } from "./jaka";
+import { JakaActor3D } from "./jaka3d";
 import { dofAt10, stageAt10 } from "./story10";
 import { LB, LE } from "./timing10";
 
@@ -44,7 +44,7 @@ const makeBloom = () => {
 
 const fwd = new THREE.Vector3(), fpt = new THREE.Vector3();
 
-const Inner: React.FC<{ map?: (f: number) => number; jaka: JakaActor; bw?: BwOverride }> = ({ map, jaka, bw }) => {
+const Inner: React.FC<{ map?: (f: number) => number; jaka: JakaActor3D; bw?: BwOverride }> = ({ map, jaka, bw }) => {
   const f0 = useCurrentFrame();
   const f = map ? map(f0) : f0;
   const { camera, scene } = useThree();
@@ -99,7 +99,7 @@ const Canvas: React.FC<{ map?: (f: number) => number; dprCap?: number }> = ({ ma
   // the R3F subtree does not hold the frame (proven in the pose debug —
   // async-added children were missing from captures). The canvas mounts
   // only once the actor is populated.
-  const [jaka] = useState(() => new JakaActor());
+  const [jaka] = useState(() => new JakaActor3D());
   const [ready, setReady] = useState(false);
   const { delayRender, continueRender, cancelRender } = useDelayRender();
   const [handle] = useState(() => delayRender("jaka-glb-load"));

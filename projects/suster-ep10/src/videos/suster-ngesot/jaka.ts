@@ -13,7 +13,8 @@ import { staticFile } from "remotion";
 
 export type JakaPose =
   | "stand" | "laugh" | "walk" | "push" | "crouch" | "scatter"
-  | "senter" | "phone" | "frozen" | "open" | "carry";
+  | "senter" | "phone" | "frozen" | "open" | "carry"
+  | "write" | "pour" | "peek" | "press" | "phone2";
 export type JakaState = {
   x: number; z: number; yaw: number; pose: JakaPose; expr?: string;
   phase?: number; // walk cycle phase (distance-driven by the planner)
@@ -32,11 +33,11 @@ type BindMap = Map<string, THREE.Quaternion>;
 // no-oped). Every instance shares the one group + bone maps.
 interface JakaShared {
   group: THREE.Group; bones: BoneMap; bind: BindMap;
-  senterProp: THREE.Group; phoneProp: THREE.Group; ready: Promise<void> | null;
+  senterProp: THREE.Group; phoneProp: THREE.Group; termosProp: THREE.Group; ready: Promise<void> | null;
 }
 const SHARED: JakaShared = {
   group: new THREE.Group(), bones: new Map(), bind: new Map(),
-  senterProp: new THREE.Group(), phoneProp: new THREE.Group(), ready: null,
+  senterProp: new THREE.Group(), phoneProp: new THREE.Group(), termosProp: new THREE.Group(), ready: null,
 };
 
 export class JakaActor {
@@ -45,6 +46,7 @@ export class JakaActor {
   private bind: BindMap = SHARED.bind;
   private senterProp = SHARED.senterProp;
   private phoneProp = SHARED.phoneProp;
+  private termosProp = SHARED.termosProp;
   ready: Promise<void>;
 
   constructor() {
@@ -112,9 +114,20 @@ export class JakaActor {
     this.phoneProp.add(slab, scr);
     this.phoneProp.position.set(0, 0.05, 0.03);
     this.phoneProp.visible = false;
+    // thermos prop on the right hand (red steel flask, like the set's desk
+    // thermos) — only visible in the "pour" pose
+    const tBody = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.046, 0.19, 12),
+      new THREE.MeshLambertMaterial({ color: "#a33327" }));
+    const tCap = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.04, 10),
+      new THREE.MeshLambertMaterial({ color: "#3c4148" }));
+    tCap.position.y = 0.11;
+    this.termosProp.add(tBody, tCap);
+    this.termosProp.position.set(0, 0.05, 0.03);
+    this.termosProp.visible = false;
     const hr = this.bones.get("hand.R"), hl = this.bones.get("hand.L");
     if (hr) hr.add(this.senterProp);
     if (hl) hl.add(this.phoneProp);
+    if (hr) hr.add(this.termosProp);
     // Props inherit the hand bones' world scale (inner 1.74x times the
     // rig's baked bone scale) — counter-scale so the authored metre sizes
     // hold in world space (first sheet showed a 0.5 m "flashlight").
@@ -122,6 +135,7 @@ export class JakaActor {
     const ws = new THREE.Vector3();
     if (hr) { hr.getWorldScale(ws); this.senterProp.scale.setScalar(1 / Math.max(0.001, ws.x)); }
     if (hl) { hl.getWorldScale(ws); this.phoneProp.scale.setScalar(1 / Math.max(0.001, ws.x)); }
+    if (hr) { hr.getWorldScale(ws); this.termosProp.scale.setScalar(1 / Math.max(0.001, ws.x)); }
   }
 
   private set(name: string, q: THREE.Quaternion) {
@@ -142,7 +156,9 @@ export class JakaActor {
     const ph = s.phase ?? 0, w = Math.sin(ph * Math.PI * 2), w2 = Math.sin(ph * Math.PI * 2 + Math.PI);
     const breath = Math.sin(t * 1.7) * 0.012;
     this.senterProp.visible = s.pose === "senter" || !!s.senter;
-    this.phoneProp.visible = s.pose === "phone";
+    this.phoneProp.visible = s.pose === "phone" || s.pose === "phone2";
+    this.termosProp.visible = s.pose === "pour";
+    this.termosProp.rotation.set(0, 0, 0);
     const pelvis = this.bones.get("pelvis");
     switch (s.pose) {
       case "laugh": {
@@ -216,6 +232,43 @@ export class JakaActor {
         this.set("upper_arm.L", D(-26, 0, 7)); this.set("upper_arm.R", D(-26, 0, -7));
         this.set("forearm.L", D(-34, 0, 0)); this.set("forearm.R", D(-34, 0, 0));
         this.set("head", D(7, 0, 0));
+        break;
+      }
+      case "write": { // standing at the desk, writing in the log book:
+        // head down, left hand flat on the book, right hand scribbling
+        this.set("spine", D(13, 0, 0)); this.set("chest", D(6, 0, 0));
+        this.set("head", D(17, 0, 0));
+        this.set("upper_arm.L", D(-34, 0, 9)); this.set("forearm.L", D(-40, 0, 0));
+        this.set("upper_arm.R", D(-40, 0, -7));
+        this.set("forearm.R", D(-34 + Math.sin(t * 2.8) * 6, Math.sin(t * 1.4) * 3, 0));
+        break;
+      }
+      case "pour": { // tipping the thermos over a glass at the desk
+        this.set("spine", D(6, 0, 0)); this.set("head", D(11, 0, 0));
+        this.set("upper_arm.R", D(-48, 0, -16)); this.set("forearm.R", D(-12, 0, 0));
+        this.termosProp.rotation.x = -1.85; // flask tipped mouth-down over the glass
+        this.set("upper_arm.L", D(-30, 0, 10)); this.set("forearm.L", D(-48, 0, 0));
+        break;
+      }
+      case "peek": { // both palms up at the glass, face close, peering out
+        this.set("spine", D(7, 0, 0)); this.set("head", D(-3, 0, 0));
+        this.set("upper_arm.L", D(-58, 0, 12)); this.set("forearm.L", D(-20, 0, 0));
+        this.set("upper_arm.R", D(-58, 0, -12)); this.set("forearm.R", D(-20, 0, 0));
+        break;
+      }
+      case "press": { // right hand high on the bell button, pressing in
+        // pulses; head tipped up watching it (testing the dead bell, L07)
+        this.set("head", D(-15, 0, 0)); this.set("spine", D(-2, 0, 0));
+        this.set("upper_arm.R", D(-126, 0, -6));
+        this.set("forearm.R", D(-6 + Math.sin(t * 3.2) * 5, 0, 0));
+        this.set("upper_arm.L", D(-30, 0, 9)); this.set("forearm.L", D(-24, 0, 0));
+        break;
+      }
+      case "phone2": { // standing vigil: phone raised in the left hand,
+        // right hand steadying it (planner pans the yaw to sweep the shot)
+        this.set("spine", D(4, 0, 0)); this.set("head", D(-7, 0, 0));
+        this.set("upper_arm.L", D(-55, 0, 9)); this.set("forearm.L", D(-35, 0, 0));
+        this.set("upper_arm.R", D(-26, 0, -9)); this.set("forearm.R", D(-58, 0, 0));
         break;
       }
       default: { // stand: idle breath, slight weight shift

@@ -201,7 +201,10 @@ export class PuskesmasWorld {
   coneFrom: [number, number, number] = [0.95, 1.02, 14.95];
   coneTo: [number, number, number] = [-1.48, 1.02, 17.4];
   lampOn = true;
-  chairAt: "door" | "gudang" | "hidden" = "door";
+  chairAt: "door" | "gudang" | "hidden" | "free" = "door";
+  /** planner-driven wheelchair placement while chairAt === "free" (Jaka
+   *  pushes/positions it); chain stays hidden in that state. */
+  chairPos: { x: number; z: number; ry: number } | null = null;
   private chairGroup = new THREE.Group();
   private chainGroup = new THREE.Group();
   private lampMat!: THREE.MeshBasicMaterial;
@@ -735,7 +738,7 @@ export class PuskesmasWorld {
     if (rig === "FLASHBACK") {
       set(2, T.on); set(7, T.on); set(12, T.on); set(17, T.on); set(20.8, T.off);
       pool(2, 1); pool(7, 0.9); pool(12, 0.9); pool(17, 1); pool(20.8, null);
-      this.hemi.intensity = 1.35; this.hemi.color.set("#3d5076"); this.hemi.groundColor.set("#14110c");
+      this.hemi.intensity = 1.52; this.hemi.color.set("#3d5076"); this.hemi.groundColor.set("#1a1610");
     } else if (rig === "SIANG") {
       set(2, T.on); set(7, T.on); set(12, T.on); set(17, T.on); set(20.8, T.on);
       pool(2, 0.3); pool(7, 0.3); pool(12, 0.3); pool(17, 0.3); pool(20.8, 0.3);
@@ -743,7 +746,7 @@ export class PuskesmasWorld {
     } else { // MALAM
       set(2, T.on); set(7, T.off); set(12, T.dim); set(17, T.on); set(20.8, T.off);
       pool(2, 1); pool(7, null); pool(12, 0.55); pool(17, 1); pool(20.8, null);
-      this.hemi.intensity = 1.2; this.hemi.color.set("#3d5076"); this.hemi.groundColor.set("#14110c");
+      this.hemi.intensity = 1.42; this.hemi.color.set("#3d5076"); this.hemi.groundColor.set("#1a1610");
     }
   }
 
@@ -797,6 +800,7 @@ export class PuskesmasWorld {
     this.chairGroup.visible = this.chairAt !== "hidden";
     this.chainGroup.visible = this.chairAt === "door";
     if (this.chairAt === "gudang") { this.chairGroup.position.set(1.02, 0, 12.35); this.chairGroup.rotation.y = Math.PI; }
+    else if (this.chairAt === "free" && this.chairPos) { this.chairGroup.position.set(this.chairPos.x, 0, this.chairPos.z); this.chairGroup.rotation.y = this.chairPos.ry; }
     else { this.chairGroup.position.set(this.chairHome.x, 0, this.chairHome.z); this.chairGroup.rotation.y = 0; }
     return new THREE.Vector3(...this.focus);
   }

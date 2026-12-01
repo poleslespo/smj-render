@@ -122,7 +122,7 @@ export type BuWartiState3D = {
   lid?: number;                 // 0 open .. 1 shut (blink)
   headYaw?: number;             // neck turn, relative to body facing
   headPitch?: number;
-  gesture?: "chest" | "side" | "lap";
+  gesture?: "chest" | "side" | "lap" | "point";
   t?: number;                   // ambient-gated seconds (idle life)
   scale?: number;
   seatY?: number;               // world seat height when sitting (m)
@@ -482,6 +482,17 @@ export class BuWartiActor3D {
       handR = new THREE.Vector3(0.105, 0.03, 0.27);   // resting on her thigh
       this.bagG.position.set(-0.03, 0.055, 0.155);
       this.bagG.rotation.set(-0.06, 0, 0);
+      if (gesture === "point") // seated but pointing as she speaks (L04)
+        handR = new THREE.Vector3(0.52, 0.42 + Math.sin(t * 2.3) * 0.02, 0.30);
+    } else if (gesture === "point") {
+      // right arm extended out-forward at shoulder height, pointing down
+      // the corridor, with a small emphatic bob while she speaks; left
+      // hand keeps the bag low. Diagonal, not straight at the viewer —
+      // a point aimed at the camera foreshortens into a fist by her face.
+      handL = new THREE.Vector3(-0.175, -0.10, 0.14);
+      handR = new THREE.Vector3(0.52, 0.42 + Math.sin(t * 2.3) * 0.02, 0.30);
+      this.bagG.position.set(handL.x, handL.y - 0.245, handL.z);
+      this.bagG.rotation.set(0, 0, Math.sin(t * 1.3) * 0.03);
     } else if (gesture === "side") {
       handL = new THREE.Vector3(-0.175, -0.10, 0.14);
       handR = new THREE.Vector3(0.235, -0.16, 0.02);
