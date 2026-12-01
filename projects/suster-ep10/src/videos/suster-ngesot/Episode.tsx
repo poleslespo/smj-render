@@ -1,0 +1,113 @@
+// SusterEp10 — Ep.10 full episode + internal preview. The Ep.9 template
+// post chain (ink -> lens pre -> lens main -> bloom -> NEUTRAL tone map ->
+// grade; lens maxCoC 14) over the Ep.10 episode world. Grades: the approved
+// rework night grade for MALAM/FLASHBACK; a bright neutral day grade in the
+// same register for SIANG/PAGI. Rendering waits for Jaka's GLB (delayRender).
+// The PREVIEW composition remaps its own timeline onto the episode's:
+// [L01..L03] then the L16 reveal beat — narration timing lives only in
+// timing10.ts, so retakes swap files without touching scene code.
+import React, { useEffect, useMemo, useState } from "react";
+import * as THREE from "three";
+import { AbsoluteFill, getInputProps, useCurrentFrame, useDelayRender } from "remotion";
+import { ThreeCanvas } from "@remotion/three";
+import { useThree } from "@react-three/fiber";
+import { EffectComposer } from "@react-three/postprocessing";
+import { BlendFunction, BloomEffect, ToneMappingEffect, ToneMappingMode } from "postprocessing";
+import { InkPass, noInkFallback } from "../layang/ink";
+import { LensBlur } from "../layang/lensblur";
+import { GradeEffect, GradeParams } from "../layang/grade";
+import { GRADE_NIGHT_R } from "../banaspati/Rework";
+import { SusterEpisodeWorld } from "./eworld10";
+import { JakaActor } from "./jaka";
+import { dofAt10, stageAt10 } from "./story10";
+import { LB, LE } from "./timing10";
+
+export const GRADE_DAY10: GradeParams = {
+  ky: [0, 0.16, 0.38, 0.64, 0.86, 0.96, 1],
+  sat: [1.0, 1.04, 1.06],
+  tintS: [0.012, 0.004], tintM: [0.004, 0.001], tintH: [-0.006, 0.003],
+  vig: [0.08, 0.5],
+};
+
+/** preview windows: L01-L03 (frames LB[0]..LE[2]) + L16 (LB[15]..LE[15]) */
+export const PREV_A = LE[2] - LB[0] + 1;
+export const PREV_LEN = PREV_A + (LE[15] - LB[15] + 1);
+export const prevMap = (f: number) => (f < PREV_A ? LB[0] + f : LB[15] + (f - PREV_A));
+
+const makeBloom = () => {
+  const b = new BloomEffect({ blendFunction: BlendFunction.ADD, intensity: 0.65, luminanceThreshold: 1.0, luminanceSmoothing: 0.25, mipmapBlur: true, levels: 6, radius: 0.6 });
+  const mip = b.mipmapBlurPass;
+  const setSize = mip.setSize.bind(mip);
+  mip.setSize = (w: number, h: number) => setSize(Math.round((1920 * w) / Math.max(h, 1)), 1920);
+  return b;
+};
+
+const fwd = new THREE.Vector3(), fpt = new THREE.Vector3();
+
+const Inner: React.FC<{ map?: (f: number) => number; jaka: JakaActor }> = ({ map, jaka }) => {
+  const f0 = useCurrentFrame();
+  const f = map ? map(f0) : f0;
+  const { camera, scene } = useThree();
+  const world = useMemo(() => new SusterEpisodeWorld(jaka), [jaka]);
+  const fx = useMemo(() => ({
+    ink: new InkPass(scene, camera as THREE.PerspectiveCamera),
+    lens: new LensBlur({ maxCoC: 14, nearScale: 1.2 }),
+    bloom: makeBloom(),
+    tone: new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL }),
+    grade: new GradeEffect(GRADE_NIGHT_R, 1),
+  }), [camera, scene]);
+  useEffect(() => () => fx.ink.dispose(), [fx]);
+  const post = useMemo(() => (
+    <EffectComposer multisampling={4}>
+      <primitive object={fx.ink} dispose={null} />
+      <primitive object={fx.lens.pre} dispose={null} />
+      <primitive object={fx.lens.main} dispose={null} />
+      <primitive object={fx.bloom} />
+      <primitive object={fx.tone} dispose={null} />
+      <primitive object={fx.grade} dispose={null} />
+    </EffectComposer>
+  ), [fx]);
+  const cam = camera as THREE.PerspectiveCamera;
+  const d = dofAt10(f);
+  world.focus = d.focus; world.cInf = d.cInf;
+  world.update(f, cam, scene);
+  noInkFallback(world.root);
+  cam.getWorldDirection(fwd);
+  fpt.set(...world.focus);
+  fx.lens.focus = Math.max(0.3, fpt.sub(cam.position).dot(fwd));
+  fx.lens.cInf = world.cInf;
+  fx.grade.set(stageAt10(f).rig === "SIANG" ? GRADE_DAY10 : GRADE_NIGHT_R);
+  return (
+    <>
+      <primitive object={world.root} dispose={null} />
+      {post}
+    </>
+  );
+};
+
+const dprOverride = () => (getInputProps() as { post?: { dpr?: number } }).post?.dpr;
+const Canvas: React.FC<{ map?: (f: number) => number; dprCap?: number }> = ({ map, dprCap }) => {
+  // Load Jaka's GLB HERE, in the outer Remotion tree: delayRender inside
+  // the R3F subtree does not hold the frame (proven in the pose debug —
+  // async-added children were missing from captures). The canvas mounts
+  // only once the actor is populated.
+  const [jaka] = useState(() => new JakaActor());
+  const [ready, setReady] = useState(false);
+  const { delayRender, continueRender, cancelRender } = useDelayRender();
+  const [handle] = useState(() => delayRender("jaka-glb-load"));
+  useEffect(() => {
+    jaka.ready.then(() => { setReady(true); continueRender(handle); }).catch((e) => cancelRender(e));
+  }, [jaka, handle, continueRender, cancelRender]);
+  return (
+    <AbsoluteFill style={{ background: "#05070c" }}>
+      {ready ? (
+        <ThreeCanvas width={1080} height={1920} dpr={dprCap ?? dprOverride() ?? 0.75} shadows gl={{ antialias: false, stencil: false, powerPreference: "high-performance", toneMappingExposure: 1.06 }}
+          camera={{ fov: 44, near: 0.2, far: 200 }}>
+          <Inner map={map} jaka={jaka} />
+        </ThreeCanvas>
+      ) : null}
+    </AbsoluteFill>
+  );
+};
+export const SusterEp10: React.FC = () => <Canvas />;
+export const SusterPreview: React.FC = () => <Canvas map={prevMap} dprCap={0.5} />;
