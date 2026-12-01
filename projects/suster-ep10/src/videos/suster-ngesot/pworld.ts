@@ -696,7 +696,7 @@ export class PuskesmasWorld {
     }
     // Jaka's flashlight: cone + door pool, staged in frame 1 only
     this.cone = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 1.02, 4.6, 20, 1, true),
-      new THREE.MeshBasicMaterial({ map: coneTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, color: new THREE.Color(0.62, 0.64, 0.68), fog: false }));
+      new THREE.MeshBasicMaterial({ map: coneTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide, color: new THREE.Color(0.20, 0.21, 0.24), fog: false }));
     addCard(this.cone);
     { // initial aim (aimCone() proper runs in update/epUpdate once poolDoor exists)
       const a = V(...this.coneFrom), b = V(...this.coneTo);
