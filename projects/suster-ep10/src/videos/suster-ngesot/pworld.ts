@@ -106,6 +106,63 @@ const flourTex = () => ctex("snFlour", 512, 512, (g, r) => {
     for (let fi = 0; fi < 4; fi++) { g.beginPath(); g.ellipse(px - 12 + fi * 8, py - 26, 3.6, 8, (fi - 1.5) * 0.22, 0, Math.PI * 2); g.fill(); }
   }
 });
+/** guard-post schedule board (pos satpam back wall): cream board, teal
+ * header, one row per night — Jaka works most of them. */
+const jadwalTex = () => ctex("snJadwal", 512, 384, (g) => {
+  g.fillStyle = "#eef0ea"; g.fillRect(0, 0, 512, 384);
+  g.strokeStyle = "#1f5f5b"; g.lineWidth = 8; g.strokeRect(6, 6, 500, 372);
+  g.fillStyle = "#1f5f5b"; g.fillRect(6, 6, 500, 62);
+  g.fillStyle = "#ffffff"; g.textAlign = "center"; g.font = "bold 36px Arial, sans-serif";
+  g.fillText("JADWAL JAGA MALAM", 256, 50);
+  g.font = "bold 30px Arial, sans-serif"; g.fillStyle = "#22332e";
+  const rows: [string, string][] = [["SENIN", "JAKA"], ["SELASA", "JAKA"], ["RABU", "BUDI"], ["KAMIS", "JAKA"], ["JUMAT", "JAKA"], ["SABTU", "BUDI"], ["MINGGU", "JAKA"]];
+  rows.forEach(([d, n], i) => {
+    const y = 108 + i * 38;
+    if (i % 2 === 0) { g.fillStyle = "rgba(31,95,91,0.10)"; g.fillRect(14, y - 24, 484, 34); g.fillStyle = "#22332e"; }
+    g.textAlign = "left"; g.fillText(d, 34, y);
+    g.textAlign = "right"; g.fillText(n, 478, y);
+  });
+});
+/** wall clock face for the pos satpam: hands at 23.57 — midnight is close */
+const clockTex = () => ctex("snClock", 256, 256, (g) => {
+  g.fillStyle = "#f2f0e8"; g.beginPath(); g.arc(128, 128, 126, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = "#2c2f36"; g.lineWidth = 5;
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2, r0 = i % 3 === 0 ? 100 : 110;
+    g.beginPath(); g.moveTo(128 + Math.sin(a) * r0, 128 - Math.cos(a) * r0);
+    g.lineTo(128 + Math.sin(a) * 118, 128 - Math.cos(a) * 118); g.stroke();
+  }
+  const hand = (ang: number, len: number, w: number, col: string) => {
+    g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(128, 128);
+    g.lineTo(128 + Math.sin(ang) * len, 128 - Math.cos(ang) * len); g.stroke();
+  };
+  hand(((11.95 / 12)) * Math.PI * 2, 62, 10, "#22332e");   // hour: almost 12
+  hand((57 / 60) * Math.PI * 2, 92, 7, "#22332e");         // minute: 57
+  hand((24 / 60) * Math.PI * 2, 100, 3, "#a52a20");        // second hand, red
+  g.fillStyle = "#22332e"; g.beginPath(); g.arc(128, 128, 9, 0, Math.PI * 2); g.fill();
+});
+/** morning parking yard (depan puskesmas): worn asphalt, parking bays
+ * painted along the facade side (v near 0), one stop line. */
+const asphaltTex = () => ctex("snAsphalt", 1024, 1024, (g, r) => {
+  g.fillStyle = "#35383c"; g.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 5200; i++) {
+    const v = 46 + r() * 26;
+    g.fillStyle = `rgba(${v},${v + 2},${v + 5},${0.16 + r() * 0.2})`;
+    g.fillRect(r() * 1024, r() * 1024, 3, 3);
+  }
+  for (let i = 0; i < 14; i++) { // worn patches / repairs
+    g.fillStyle = `rgba(20,21,24,${0.05 + r() * 0.07})`;
+    g.beginPath(); g.ellipse(r() * 1024, r() * 1024, 40 + r() * 90, 26 + r() * 60, r() * 3, 0, Math.PI * 2); g.fill();
+  }
+  g.strokeStyle = "rgba(232,230,220,0.75)"; g.lineWidth = 7;
+  for (let i = 0; i <= 6; i++) { // bay lines perpendicular to the facade
+    const x = 90 + i * 142;      // (canvas y 690..985 lands at v 0.04..0.33,
+    g.beginPath(); g.moveTo(x, 690); g.lineTo(x, 985); g.stroke(); // the facade side of the yard quad)
+  }
+  g.beginPath(); g.moveTo(90, 690); g.lineTo(90 + 6 * 142, 690); g.stroke(); // bay stop line
+  g.strokeStyle = "rgba(216,178,60,0.5)"; g.lineWidth = 6; // faded centre line
+  g.setLineDash([46, 34]); g.beginPath(); g.moveTo(0, 640); g.lineTo(1024, 640); g.stroke(); g.setLineDash([]);
+});
 /** radial glow for light pools / flashlight splash (template glow pattern) */
 const glowTex = () => ctex("snGlow", 256, 256, (g) => {
   const gr = g.createRadialGradient(128, 128, 4, 128, 128, 128);
@@ -186,10 +243,13 @@ export class PuskesmasWorld {
     for (const s of [-1, 1]) { // side walls: lower tiled band + upper paint + skirting
       const xo = s * 1.6, xi = s * 1.78;
       const wx0 = Math.min(xo, xi), wx1 = Math.max(xo, xi);
-      if (s > 0) { // east wall: one unbroken run
-        b.add(boxGeo(V(wx0, 0, -4), V(wx1, 1.14, 22), 0.9), wallLoM);
-        b.add(boxGeo(V(wx0, 1.14, -4), V(wx1, 3.0, 22), 1), wallUpM);
-        b.add(boxGeo(V(s * 1.585 - 0.015, 0, -4), V(s * 1.585 + 0.015, 0.14, 22), 1), skirtM);
+      if (s > 0) { // east wall: split around the POS SATPAM front (z -3.4..-0.6, open y 0..2.3)
+        for (const [z0, z1] of [[-4, -3.4], [-0.6, 22]] as const) {
+          b.add(boxGeo(V(wx0, 0, z0), V(wx1, 1.14, z1), 0.9), wallLoM);
+          b.add(boxGeo(V(wx0, 1.14, z0), V(wx1, 3.0, z1), 1), wallUpM);
+          b.add(boxGeo(V(s * 1.585 - 0.015, 0, z0), V(s * 1.585 + 0.015, 0.14, z1), 1), skirtM);
+        }
+        b.add(boxGeo(V(wx0, 2.3, -3.4), V(wx1, 3.0, -0.6), 1), wallUpM); // header above the pos front
       } else { // west wall: split around the Ruang Tiga doorway (z 16.95..18.05, open y 0..2.2)
         for (const [z0, z1] of [[-4, 16.95], [18.05, 22]] as const) {
           b.add(boxGeo(V(wx0, 0, z0), V(wx1, 1.14, z1), 0.9), wallLoM);
@@ -300,11 +360,37 @@ export class PuskesmasWorld {
         const ry = 0.9 + (-bz3 - 0.9) * 0.327; // rail centre height at this z
         b.add(boxGeo(V(-1.58, ry - 0.09, bz3 - 0.025), V(-1.47, ry + 0.005, bz3 + 0.025), 1), darkMetalM);
       }
-      for (let i = 0; i < 5; i += 2) { // open-side posts on steps 1, 3, 5
+      for (let i = 0; i < 5; i++) { // open-side posts on EVERY step (pegangan penuh)
         const top = rise * (i + 1), zc = zBot - run * i - 0.12;
         const post = new THREE.CylinderGeometry(0.024, 0.024, 0.78, 8);
         b.add(post, darkMetalM, new THREE.Matrix4().makeTranslation(-0.5, top + 0.39, zc));
       }
+      // newel posts: bottom of the flight + the landing's open corner
+      const newelB = new THREE.CylinderGeometry(0.035, 0.035, 1.0, 10);
+      b.add(newelB, darkMetalM, new THREE.Matrix4().makeTranslation(-0.5, 0.5, -0.82));
+      const newelT = new THREE.CylinderGeometry(0.035, 0.035, 0.82, 10);
+      b.add(newelT, darkMetalM, new THREE.Matrix4().makeTranslation(-0.5, 0.85 + 0.41, -3.46));
+      b.add(boxGeo(V(-0.545, 1.64, -3.5), V(-0.455, 1.7, -3.42), 1), woodM); // newel cap
+      // BORDES (landing) finish: nosing strip on the front edge, a worn mat
+      // on the platform, a railing along the landing's open (east) edge and
+      // the wall rail continued across the landing at rail height.
+      b.add(boxGeo(V(sx0, 0.8, -3.56), V(sx1, 0.855, -3.5), 1), skirtM);        // nosing
+      b.add(boxGeo(V(-1.5, 0.85, -3.95), V(-0.56, 0.868, -3.56), 1), vinylM);   // landing mat
+      b.add(boxGeo(V(-0.53, 1.56, -4.0), V(-0.47, 1.62, -3.44), 1), woodM);     // landing top rail (east edge)
+      b.add(boxGeo(V(-0.52, 1.18, -4.0), V(-0.48, 1.22, -3.44), 1), darkMetalM); // landing mid rail
+      for (const lz of [-3.96, -3.52]) {
+        const lp = new THREE.CylinderGeometry(0.024, 0.024, 0.73, 8);
+        b.add(lp, darkMetalM, new THREE.Matrix4().makeTranslation(-0.5, 0.85 + 0.365, lz));
+      }
+      b.add(boxGeo(V(-1.58, 1.56, -4.0), V(-1.51, 1.62, -3.44), 1), woodM);     // wall rail across the landing
+      // the door at the top of the stairs, finished: push bar, window slit,
+      // KELUAR board above it (same board texture as the far-end sign)
+      b.add(boxGeo(V(-1.44, 1.68, -3.945), V(-0.62, 1.74, -3.905), 1), metalM); // push bar
+      b.add(boxGeo(V(-1.42, 1.6, -3.96), V(-1.38, 1.76, -3.93), 1), darkMetalM);
+      b.add(boxGeo(V(-0.68, 1.6, -3.96), V(-0.64, 1.76, -3.93), 1), darkMetalM);
+      b.add(boxGeo(V(-1.12, 1.92, -3.955), V(-0.98, 2.5, -3.935), 1), glassM);  // window slit
+      const kelM = lam("snKeluarM", () => ({ map: boardTex("snKeluar", "KELUAR") }));
+      b.add(quad(V(-1.39, 2.8, -3.94), V(-0.67, 2.8, -3.94), V(-0.67, 2.97, -3.94), V(-1.39, 2.97, -3.94)), kelM);
     }
 
     // ---- the call bell + CUT cable (west wall, just before Ruang Tiga) ----
@@ -402,6 +488,150 @@ export class PuskesmasWorld {
     for (const fz of [2, 7, 12, 17, 20.8]) {
       b.add(boxGeo(V(-0.16, 2.94, fz - 0.65), V(0.16, 3.0, fz + 0.65), 1, true), frameM);
     }
+    // ---- POS SATPAM: a small guard-post room behind the east wall at the
+    // corridor's south end (x 1.6..4.35, z -3.65..-0.35). Glass front in
+    // the wall opening: glass door (south segment) + counter and a wide
+    // pane (north segment). Desk along the glass, chair, schedule board
+    // and wall clock on the back wall, thermos + glass + log book. ----
+    {
+      const glassPosM = lam("snPosGlass", () => ({ color: "#aebfd0", transparent: true, opacity: 0.3, depthWrite: false }));
+      const paperM = lam("snPaper", () => ({ color: "#ddd8c8" }));
+      for (const [jz0, jz1] of [[-3.42, -3.35], [-2.6, -2.52], [-0.68, -0.6]] as const)
+        b.add(boxGeo(V(1.54, 0, jz0), V(1.66, 2.3, jz1), 1), frameM);      // front jambs/mullion
+      b.add(boxGeo(V(1.54, 2.24, -3.42), V(1.66, 2.32, -0.6), 1), frameM); // front top rail
+      b.add(boxGeo(V(1.585, 0.04, -3.33), V(1.615, 2.1, -2.62), 1), glassPosM); // glass door leaf
+      b.add(boxGeo(V(1.545, 0.94, -2.78), V(1.575, 1.18, -2.72), 1), metalM);  // door backplate
+      b.add(boxGeo(V(1.53, 1.1, -2.9), V(1.56, 1.14, -2.74), 1), metalM);      // door lever
+      b.add(boxGeo(V(1.56, 0, -2.52), V(1.64, 0.8, -0.68), 1), wallLoM);       // counter panel
+      b.add(boxGeo(V(1.56, 0.8, -2.52), V(1.64, 0.86, -0.68), 1), frameM);     // counter top edge
+      b.add(boxGeo(V(1.59, 0.86, -2.5), V(1.61, 2.08, -0.7), 1), glassPosM);   // the wide pane
+      b.add(boxGeo(V(1.55, 0.84, -1.64), V(1.65, 2.1, -1.56), 1), frameM);     // centre mullion
+      // room shell
+      b.add(boxGeo(V(1.6, -0.1, -3.65), V(4.35, 0, -0.35), 1.2), floorM);
+      bTop.add(boxGeo(V(1.78, 3.0, -3.7), V(4.4, 3.16, -0.3), 1, true), ceilM);
+      b.add(boxGeo(V(4.3, 0, -3.65), V(4.48, 1.14, -0.35), 0.9), wallLoM);
+      b.add(boxGeo(V(4.3, 1.14, -3.65), V(4.48, 3.0, -0.35), 1), wallUpM);
+      for (const [wz0, wz1] of [[-3.65, -3.47], [-0.53, -0.35]] as const) {
+        b.add(boxGeo(V(1.78, 0, wz0), V(4.48, 1.14, wz1), 0.9), wallLoM);
+        b.add(boxGeo(V(1.78, 1.14, wz0), V(4.48, 3.0, wz1), 1), wallUpM);
+      }
+      // desk along the glass + chair
+      b.add(boxGeo(V(1.82, 0.73, -2.45), V(2.62, 0.78, -1.05), 1), woodM);
+      b.add(boxGeo(V(2.56, 0.08, -2.45), V(2.62, 0.73, -1.05), 1), woodM);
+      for (const [lx, lz] of [[1.86, -2.4], [1.86, -1.1]] as const)
+        b.add(boxGeo(V(lx, 0, lz), V(lx + 0.055, 0.73, lz + 0.055), 1), darkMetalM);
+      b.add(boxGeo(V(2.78, 0.44, -2.92), V(3.18, 0.49, -2.52), 1), vinylM);   // chair seat
+      b.add(boxGeo(V(3.12, 0.49, -2.92), V(3.18, 0.96, -2.52), 1), vinylM);   // chair back
+      for (const [lx, lz] of [[2.81, -2.89], [2.81, -2.55], [3.11, -2.89], [3.11, -2.55]] as const)
+        b.add(boxGeo(V(lx, 0, lz), V(lx + 0.045, 0.44, lz + 0.045), 1), darkMetalM);
+      // thermos + drinking glass + log book on the desk
+      const termos = new THREE.CylinderGeometry(0.055, 0.06, 0.23, 14);
+      b.add(termos, redM, new THREE.Matrix4().makeTranslation(2.2, 0.895, -1.28));
+      const tCap = new THREE.CylinderGeometry(0.038, 0.038, 0.05, 12);
+      b.add(tCap, darkMetalM, new THREE.Matrix4().makeTranslation(2.2, 1.03, -1.28));
+      const saucer = new THREE.CylinderGeometry(0.056, 0.056, 0.012, 14);
+      b.add(saucer, frameM, new THREE.Matrix4().makeTranslation(2.38, 0.786, -1.52));
+      const gelas = new THREE.CylinderGeometry(0.034, 0.028, 0.09, 12);
+      b.add(gelas, glassM, new THREE.Matrix4().makeTranslation(2.38, 0.837, -1.52));
+      const logM = new THREE.Matrix4().makeRotationY(0.3).setPosition(2.17, 0.79, -2.08);
+      b.add(boxGeo(V(-0.15, -0.011, -0.11), V(0.15, 0.011, 0.11), 1), paperM, logM);
+      // schedule board + wall clock on the back wall
+      b.add(boxGeo(V(4.24, 1.42, -2.2), V(4.31, 2.14, -1.3), 1), frameM);
+      const jadM = lam("snJadwalM", () => ({ map: jadwalTex() }));
+      b.add(quad(V(4.235, 1.46, -2.16), V(4.235, 1.46, -1.34), V(4.235, 2.1, -1.34), V(4.235, 2.1, -2.16)), jadM);
+      const rim = new THREE.CylinderGeometry(0.17, 0.17, 0.045, 20);
+      b.add(rim, darkMetalM, new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(4.27, 2.32, -2.95));
+      const clkM = lam("snClockM", () => ({ map: clockTex() }));
+      const face = new THREE.CircleGeometry(0.15, 20);
+      b.add(face, clkM, new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(4.245, 2.32, -2.95));
+      // ceiling tube housing (the tube card + warm pool are NOINK, below)
+      b.add(boxGeo(V(2.79, 2.94, -2.65), V(3.11, 3.0, -1.35), 1, true), frameM);
+    }
+
+    // ---- DEPAN PUSKESMAS (morning exterior): a separate yard far east —
+    // group at (60,0,30) turned to face +z so the SIANG key lights the
+    // facade. Facade + glass entrance under the same main sign, canopy,
+    // flag pole with a red-white flag, empty parking yard, hedge + trees.
+    // Same Batch/lam system as the interior set. ----
+    {
+      const concM = lam("snConc", () => ({ color: "#a3a099" }));
+      const grassM = lam("snGrass", () => ({ color: "#56743c" }));
+      const leafM = lam("snLeaf", () => ({ color: "#425f31" }));
+      const trunkM = lam("snTrunk", () => ({ color: "#6b4a33" }));
+      const tealM = lam("snTeal", () => ({ color: "#1f5f5b" }));
+      const roofM = lam("snRoof", () => ({ color: "#3a3f45" }));
+      const flagWM = lam("snFlagW", () => ({ color: "#e8e6da" }));
+      const asphM = lam("snAsphaltM", () => ({ map: asphaltTex() }));
+      const bf = new Batch();
+      const fg = new THREE.Group();
+      fg.position.set(60, 0, 30); fg.rotation.y = Math.PI;
+      bf.add(boxGeo(V(-11, -0.08, -14.5), V(11, 0.015, 0.9), 1), roofM);
+      bf.add(quad(V(-11, 0.02, 0.9), V(11, 0.02, 0.9), V(11, 0.02, -14.5), V(-11, 0.02, -14.5)), asphM);
+      bf.add(boxGeo(V(-11, 0, -14.5), V(-8.6, 0.035, 0.9), 1), grassM);
+      bf.add(boxGeo(V(8.6, 0, -14.5), V(11, 0.035, 0.9), 1), grassM);
+      bf.add(boxGeo(V(-8.5, 0, -1.8), V(8.5, 0.09, 0.05), 1), concM); // sidewalk / entrance platform
+      for (const [fx0, fx1] of [[-8, -1.35], [1.35, 8]] as const) {
+        bf.add(boxGeo(V(fx0, 0, 0), V(fx1, 1.14, 0.28), 0.9), wallLoM);
+        bf.add(boxGeo(V(fx0, 1.14, 0), V(fx1, 3.6, 0.28), 1), wallUpM);
+      }
+      bf.add(boxGeo(V(-1.35, 2.5, 0), V(1.35, 3.6, 0.28), 1), wallUpM);   // header over the entrance
+      bf.add(boxGeo(V(-8, 3.6, -0.04), V(8, 3.86, 0.3), 1), tealM);       // teal identity band
+      bf.add(boxGeo(V(-8.2, 3.86, -0.1), V(8.2, 4.02, 0.34), 1), frameM); // parapet cap
+      bf.add(boxGeo(V(-8.4, 4.02, -0.5), V(8.4, 4.2, 6.2), 1), roofM);    // roof slab
+      // glass entrance: frames, two leaves, push bars
+      bf.add(boxGeo(V(-1.35, 0.09, -0.06), V(-1.27, 2.5, 0.04), 1), frameM);
+      bf.add(boxGeo(V(1.27, 0.09, -0.06), V(1.35, 2.5, 0.04), 1), frameM);
+      bf.add(boxGeo(V(-1.35, 2.42, -0.06), V(1.35, 2.5, 0.04), 1), frameM);
+      bf.add(boxGeo(V(-0.045, 0.12, -0.05), V(0.045, 2.42, 0.03), 1), frameM);
+      bf.add(boxGeo(V(-1.24, 0.12, -0.045), V(-0.06, 2.4, 0.02), 1), glassM);
+      bf.add(boxGeo(V(0.06, 0.12, -0.045), V(1.24, 2.4, 0.02), 1), glassM);
+      bf.add(boxGeo(V(-1.18, 1.02, -0.075), V(-0.14, 1.1, -0.05), 1), metalM);
+      bf.add(boxGeo(V(0.14, 1.02, -0.075), V(1.18, 1.1, -0.05), 1), metalM);
+      // canopy on two columns
+      bf.add(boxGeo(V(-2.1, 2.66, -1.85), V(2.1, 2.78, 0.1), 1), frameM);
+      for (const cx of [-1.95, 1.95]) {
+        const col = new THREE.CylinderGeometry(0.055, 0.055, 2.66, 10);
+        bf.add(col, metalM, new THREE.Matrix4().makeTranslation(cx, 1.33, -1.7));
+      }
+      // main sign above the canopy (same texture as the interior sign)
+      bf.add(boxGeo(V(-2.15, 2.86, -0.12), V(2.15, 3.42, 0.0), 1), frameM);
+      const sgnM = lam("snSignM", () => ({ map: mainSignTex() }));
+      bf.add(quad(V(2.05, 2.9, -0.125), V(-2.05, 2.9, -0.125), V(-2.05, 3.38, -0.125), V(2.05, 3.38, -0.125)), sgnM);
+      // windows either side of the entrance
+      for (const [wx0, wx1] of [[-6.6, -3.4], [3.4, 6.6]] as const) {
+        bf.add(boxGeo(V(wx0, 1.25, -0.05), V(wx1, 2.55, 0.03), 1), frameM);
+        bf.add(boxGeo(V(wx0 + 0.07, 1.32, -0.065), V(wx1 - 0.07, 2.48, -0.03), 1), glassM);
+        bf.add(boxGeo(V((wx0 + wx1) / 2 - 0.03, 1.32, -0.07), V((wx0 + wx1) / 2 + 0.03, 2.48, -0.045), 1), frameM);
+        bf.add(boxGeo(V(wx0 + 0.07, 1.87, -0.07), V(wx1 - 0.07, 1.93, -0.045), 1), frameM);
+      }
+      // flag pole + red-white flag
+      bf.add(boxGeo(V(4.55, 0, -6.75), V(5.05, 0.35, -6.25), 1), concM);
+      const pole = new THREE.CylinderGeometry(0.035, 0.035, 5.6, 10);
+      bf.add(pole, metalM, new THREE.Matrix4().makeTranslation(4.8, 3.15, -6.5));
+      const fin = new THREE.SphereGeometry(0.06, 10, 8);
+      bf.add(fin, copperM, new THREE.Matrix4().makeTranslation(4.8, 6.0, -6.5));
+      bf.add(boxGeo(V(4.84, 5.28, -6.52), V(5.79, 5.6, -6.48), 1), redM);
+      bf.add(boxGeo(V(4.84, 4.96, -6.52), V(5.79, 5.28, -6.48), 1), flagWM);
+      // hedge row with a drive gap + two simple trees
+      bf.add(boxGeo(V(-11, 0, -13.9), V(-1.2, 0.55, -13.3), 1), leafM);
+      bf.add(boxGeo(V(1.2, 0, -13.9), V(11, 0.55, -13.3), 1), leafM);
+      for (const [tx, tz] of [[-9.6, -11.5], [9.7, -10.5]] as const) {
+        const tr = new THREE.CylinderGeometry(0.09, 0.11, 1.5, 8);
+        bf.add(tr, trunkM, new THREE.Matrix4().makeTranslation(tx, 0.75, tz));
+        const c1 = new THREE.SphereGeometry(0.95, 12, 10);
+        bf.add(c1, leafM, new THREE.Matrix4().makeTranslation(tx, 2.2, tz));
+        const c2 = new THREE.SphereGeometry(0.68, 10, 8);
+        bf.add(c2, leafM, new THREE.Matrix4().makeTranslation(tx + 0.55, 2.75, tz + 0.2));
+      }
+      // PARKIR board at the yard edge
+      bf.add(boxGeo(V(-3.44, 0, -12.64), V(-3.36, 1.12, -12.56), 1), darkMetalM);
+      bf.add(boxGeo(V(-3.86, 1.1, -12.66), V(-2.94, 1.56, -12.54), 1), frameM);
+      const prkM = lam("snParkirM", () => ({ map: boardTex("snParkir", "PARKIR") }));
+      bf.add(quad(V(-2.99, 1.15, -12.675), V(-3.81, 1.15, -12.675), V(-3.81, 1.51, -12.675), V(-2.99, 1.51, -12.675)), prkM);
+      bf.build(fg);
+      R.add(fg);
+    }
+
     b.build(R);
     bTop.build(R, false);
 
@@ -423,6 +653,14 @@ export class PuskesmasWorld {
     };
     // a pool card under EVERY tube; the rig (applyRig) decides which are lit
     poolAt(2, 1.7, 1); poolAt(7, 1.6, 0.9); poolAt(12, 1.5, 0.55); poolAt(17, 1.8, 1); poolAt(20.8, 1.6, 0.9);
+    // pos satpam practical: its own tube card + warm floor pool, always on
+    // (the guard is on duty) — deliberately NOT in the rig tube/pool maps
+    const posTube = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.03, 1.2),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(1.9, 2.0, 2.15), fog: false }));
+    posTube.position.set(2.95, 2.955, -2.0); addCard(posTube);
+    const posPool = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4),
+      new THREE.MeshBasicMaterial({ map: glowTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(0.4, 0.34, 0.2), fog: false }));
+    posPool.rotation.x = -Math.PI / 2; posPool.position.set(2.7, 0.006, -1.95); addCard(posPool);
     // hanging main sign near the entrance end (two readable faces)
     const signM = lam("snSignM", () => ({ map: mainSignTex() }));
     const signB = new Batch();

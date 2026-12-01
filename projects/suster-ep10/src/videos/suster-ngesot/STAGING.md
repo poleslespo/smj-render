@@ -196,3 +196,34 @@ Catatan akhir: satu-satunya penyimpangan sadar dari kaidah "framing tak
 boleh berulang" adalah pasangan L16a→L16b TIDAK memakai frame yang sama
 (hold di S1, reveal di S8) — hold dan reveal sengaja dipisah stage supaya
 kaidah tetap utuh dan potongan hard cut-nya yang menjadi scare.
+
+## ADDENDUM — variasi latar (perintah user, sesi build yang sama)
+Koridor tidak lagi memikul seluruh episode. Tiga area bergabung ke set,
+semua dibangun di pworld.ts dengan sistem Batch/lam yang sama:
+- **POS SATPAM** — ruang pos di balik dinding timur ujung selatan
+  (bukaan z −3.4..−0.6: pintu kaca + loket/kaca lebar; meja, kursi,
+  termos + gelas + buku jaga, papan JADWAL JAGA, jam dinding 23:57,
+  lampu praktikal hangat sendiri). Spot Jaka di dalam: POSJ (2.8, −1.75).
+  Mengambil L01a (pembuka), L09 (kedua sub), L11 (jaga, kedua sub),
+  L12a (koridor menatap pos yang menyala), L13b (Jaka menoleh). Di L14
+  ia KELUAR membawa senter — pos koridornya (0.9, 14.9) tetap.
+- **AREA TANGGA** — tangga prep dilengkapi: tiang di setiap anak tangga,
+  newel, BORDES ber-railing dengan keset + nosing, pintu atas difinishing
+  (push bar, celah kaca, papan KELUAR). Staging L23/L24b tidak berubah —
+  kini bermain melawan tangga yang utuh.
+- **DEPAN PUSKESMAS** — eksterior pagi di dunia (60,0,30), diputar
+  menghadap kunci cahaya SIANG: fasad di bawah papan PUSKESMAS
+  TIRTOMULYO yang sama, pintu masuk kaca + kanopi, tiang bendera
+  (merah-putih), halaman parkir kosong, pagar tanaman + pohon, papan
+  PARKIR. Hanya mengambil L27a (Jaka melintasi halaman); L27b tetap
+  insert gagang pintu.
+- **Zona BANGKU** (dihitung terpisah dari koridor murni): L03b, L05a,
+  L22b menjadi wide zona bangku dari utara / sisi Ruang Tiga, mengganti
+  pengulangan wide S0 koridor.
+- Distribusi sesudah remap (dihitung dari timing10.ts saat ini, basis
+  3.873 frame narasi): koridor murni 66,6% (sebelumnya 86,6% dengan
+  hitungan yang sama; 100% dalam hitungan set-tunggal asli), bangku
+  13,2%, pos 12,7%, tangga 5,5%, depan 2,1%. Target ±50% TIDAK tercapai
+  tanpa menggeser inti yang dikunci: L13–L21 + L25–L26 (±55% runtime)
+  memang terjadi di depan Ruang Tiga menurut naskah, dan reveal (L16b),
+  satu-satunya close-up (L17a) serta seretan tetap di sana atas perintah.

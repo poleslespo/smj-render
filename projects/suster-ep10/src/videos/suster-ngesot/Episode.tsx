@@ -17,7 +17,7 @@ import { InkPass, noInkFallback } from "../layang/ink";
 import { LensBlur } from "../layang/lensblur";
 import { GradeEffect, GradeParams } from "../layang/grade";
 import { GRADE_NIGHT_R } from "../banaspati/Rework";
-import { SusterEpisodeWorld } from "./eworld10";
+import { SusterEpisodeWorld, BwOverride } from "./eworld10";
 import { JakaActor } from "./jaka";
 import { dofAt10, stageAt10 } from "./story10";
 import { LB, LE } from "./timing10";
@@ -44,7 +44,7 @@ const makeBloom = () => {
 
 const fwd = new THREE.Vector3(), fpt = new THREE.Vector3();
 
-const Inner: React.FC<{ map?: (f: number) => number; jaka: JakaActor }> = ({ map, jaka }) => {
+const Inner: React.FC<{ map?: (f: number) => number; jaka: JakaActor; bw?: BwOverride }> = ({ map, jaka, bw }) => {
   const f0 = useCurrentFrame();
   const f = map ? map(f0) : f0;
   const { camera, scene } = useThree();
@@ -69,6 +69,7 @@ const Inner: React.FC<{ map?: (f: number) => number; jaka: JakaActor }> = ({ map
   ), [fx]);
   const cam = camera as THREE.PerspectiveCamera;
   const d = dofAt10(f);
+  if (bw) world.bwOverride = bw;
   world.focus = d.focus; world.cInf = d.cInf;
   world.update(f, cam, scene);
   noInkFallback(world.root);
@@ -86,6 +87,13 @@ const Inner: React.FC<{ map?: (f: number) => number; jaka: JakaActor }> = ({ map
 };
 
 const dprOverride = () => (getInputProps() as { post?: { dpr?: number } }).post?.dpr;
+/** stills-only Bu Warti proof props (bwSit/bwHeadYaw/bwLid/bwX/bwZ input
+ *  props); absent in every episode render, so staging is untouched. */
+const bwOverride = (): BwOverride | undefined => {
+  const ip = getInputProps() as { bwSit?: boolean; bwHeadYaw?: number; bwLid?: number; bwX?: number; bwZ?: number };
+  if (ip.bwSit === undefined && ip.bwHeadYaw === undefined && ip.bwLid === undefined) return undefined;
+  return { sit: ip.bwSit, headYaw: ip.bwHeadYaw, lid: ip.bwLid, x: ip.bwX, z: ip.bwZ };
+};
 const Canvas: React.FC<{ map?: (f: number) => number; dprCap?: number }> = ({ map, dprCap }) => {
   // Load Jaka's GLB HERE, in the outer Remotion tree: delayRender inside
   // the R3F subtree does not hold the frame (proven in the pose debug —
@@ -103,7 +111,7 @@ const Canvas: React.FC<{ map?: (f: number) => number; dprCap?: number }> = ({ ma
       {ready ? (
         <ThreeCanvas width={1080} height={1920} dpr={dprCap ?? dprOverride() ?? 0.75} shadows gl={{ antialias: false, stencil: false, powerPreference: "high-performance", toneMappingExposure: 1.06 }}
           camera={{ fov: 44, near: 0.2, far: 200 }}>
-          <Inner map={map} jaka={jaka} />
+          <Inner map={map} jaka={jaka} bw={bwOverride()} />
         </ThreeCanvas>
       ) : null}
     </AbsoluteFill>
