@@ -23,6 +23,9 @@ export type JakaPose =
 export type JakaState = {
   x: number; z: number; yaw: number; pose: JakaPose; expr?: string;
   phase?: number; tremble?: number; senter?: boolean;
+  /** crouch only: alternate planted steps while the planner creeps the
+   *  group forward (L15) — phase advances with travel distance. */
+  creep?: boolean;
 };
 
 const SKIN = "#d99e6f";
@@ -379,7 +382,6 @@ export class JakaActor3D {
     let hL = new THREE.Vector3(-0.245, -0.40, 0.03);
     let hR = new THREE.Vector3(0.245, -0.40, 0.03);
     let legs: "stand" | "walk" | "crouch" = "stand";
-    let walkAmp = 0.55;
     const cyc = ph * Math.PI * 2;
 
     switch (s.pose) {
@@ -392,29 +394,42 @@ export class JakaActor3D {
       }
       case "walk": case "push": {
         legs = "walk";
+        // hips ride lower than the stand's 0.94 so the IK gait's stride
+        // stays inside the legs' reach — a planted foot must TOUCH, and
+        // an over-extended leg is what floated the old FK gait's feet.
+        waistY = 0.905 - Math.abs(Math.sin(cyc)) * 0.012;
         if (s.pose === "push") {
-          walkAmp = 0.42; lean = 0.17; headPitch = -0.06;
+          lean = 0.17; headPitch = -0.06;
           hL.set(-0.21, 0.0, 0.44); hR.set(0.21, 0.0, 0.44);
         } else {
           headPitch = 0.04;
-          hL.set(-0.245, -0.40, -Math.sin(cyc) * 0.15);
-          hR.set(0.245, -0.40, Math.sin(cyc) * 0.15);
+          // contralateral arm swing: left arm forward with the right leg
+          hL.set(-0.245, -0.40, Math.sin(cyc) * 0.13);
+          hR.set(0.245, -0.40, -Math.sin(cyc) * 0.13);
           if (s.senter) hR.set(0.22, 0.30, 0.42); // flashlight stays up while walking
         }
-        waistY -= Math.abs(Math.sin(cyc)) * 0.02;
         break;
       }
       case "crouch": case "scatter": case "phone": {
-        legs = "crouch"; waistY = 0.54; lean = 0.22; headPitch = -0.16;
+        // v4 GROUNDING: this family is a real JONGKOK (deep squat), not
+        // the old chair-height hover — hips drop to 0.36 with the feet
+        // planted UNDER the body (see the IK leg block), torso leaning
+        // well forward over the knees, gaze DOWN at the work. Hand
+        // targets are solved so they land at knee/floor height in group
+        // space once the lean is applied.
+        legs = "crouch"; waistY = 0.36; lean = 0.38; headPitch = 0.20;
         if (s.pose === "scatter") {
-          lean = 0.27; headPitch = -0.04;
-          hR.set(0.30 + 0.13 * Math.sin(t * 2.3), -0.34, 0.34 + 0.09 * Math.cos(t * 2.3));
-          hL.set(-0.05, -0.18, 0.26);
+          lean = 0.44; headPitch = 0.30;
+          hR.set(0.34 + 0.10 * Math.sin(t * 2.3), -0.02, 0.60 + 0.07 * Math.cos(t * 2.3));
+          hL.set(-0.28, 0.10, 0.28); // flour sack hangs from this hand
         } else if (s.pose === "phone") {
-          hL.set(-0.16, 0.30, 0.40); hR.set(0.14, 0.05, 0.30); headPitch = -0.10;
-        } else {
-          hL.set(-0.20, -0.28, 0.30); hR.set(0.22, -0.30, 0.28);
-          if (s.senter) hR.set(0.22, 0.05, 0.42); // crouched, beam forward (L15)
+          lean = 0.30; headPitch = 0.10;
+          hL.set(-0.16, 0.30, 0.40); hR.set(0.14, 0.10, 0.34);
+        } else if (s.senter) { // L15: beam low on the marks, free hand bracing
+          headPitch = 0.22;
+          hR.set(0.24, 0.13, 0.54); hL.set(-0.26, -0.02, 0.44);
+        } else { // both hands forward onto the object (inspect / chain / print)
+          hL.set(-0.20, 0.14, 0.50); hR.set(0.20, 0.14, 0.50);
         }
         break;
       }
@@ -499,34 +514,72 @@ export class JakaActor3D {
     this.termosG.rotation.x = s.pose === "pour" ? -2.25 : 0;
     this.sackG.visible = s.pose === "scatter" || s.pose === "carry";
 
-    // ---- legs: FK in group space -------------------------------------------
-    const L1 = 0.44, L2 = 0.44;
-    const poseLeg = (thigh: THREE.Mesh, shin: THREE.Mesh, shoeG: THREE.Group,
-      sx: number, A1: number, A2: number) => {
-      const hip = new THREE.Vector3(sx, waistY, 0);
-      const knee = new THREE.Vector3(sx * 1.05, waistY - Math.cos(A1) * L1, Math.sin(A1) * L1);
-      const ankle = new THREE.Vector3(sx * 1.08, knee.y - Math.cos(A2) * L2, knee.z + Math.sin(A2) * L2);
+    // ---- legs: two-bone IK to explicit foot targets ---------------------
+    // GROUNDING RULE (v4 — the user's "duduk di udara / ngambang /
+    // kaki patah" verdicts on preview v3): a pose is defined by where
+    // the FEET are; the hips are solved FROM them, never the reverse.
+    // A planted foot sits at ankle height ANK with its sole FLAT on the
+    // floor; a foot leaves the floor only inside a readable step cycle
+    // (walk gait / crouch creep), and then the shoe RIDES the ankle
+    // (the petugas3d pattern — a floor-clamped shoe detaches visibly).
+    // The old FK crouch put the hips at chair height (0.54) with a
+    // horizontal thigh and vertical shin: the exact silhouette of a man
+    // sitting on a chair that was not there.
+    const L1 = 0.44, L2 = 0.44, ANK = 0.06;
+    const ss01 = (x: number) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
+    const poseLegIK = (thigh: THREE.Mesh, shin: THREE.Mesh, shoeG: THREE.Group,
+      hx: number, fx: number, fy: number, fz: number, planted: boolean) => {
+      let az = fz, ay = fy - waistY;
+      let d = Math.hypot(az, ay);
+      const maxD = L1 + L2 - 0.002;
+      if (d > maxD) { const k = maxD / d; az *= k; ay *= k; d = maxD; }
+      const theta = Math.atan2(az, -ay);                       // hip->ankle line, from straight down
+      const cosA = Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d)));
+      const A1 = theta + Math.acos(cosA);                      // thigh swing; knee always forward
+      const hip = new THREE.Vector3(hx, waistY, 0);
+      const knee = new THREE.Vector3(hx + (fx - hx) * 0.45, waistY - Math.cos(A1) * L1, Math.sin(A1) * L1);
+      const ankle = new THREE.Vector3(fx, waistY + ay, az);
       aim(thigh, hip, knee);
       aim(shin, knee, ankle);
-      shoeG.position.set(ankle.x, 0.005, ankle.z - 0.02);
-      shoeG.rotation.x = -A2 * 0.65;
+      const A2 = Math.atan2(ankle.z - knee.z, -(ankle.y - knee.y));
+      shoeG.position.set(ankle.x, Math.max(0.005, ankle.y - 0.055), ankle.z - 0.02);
+      shoeG.rotation.x = planted ? 0 : -A2 * 0.65;
     };
     if (legs === "walk") {
+      // gait from foot targets: stance = foot planted sweeping back,
+      // swing = foot lifted arcing forward; the knee is the IK's answer,
+      // so contact is exact at every frame of the cycle.
+      const stride = s.pose === "push" ? 0.19 : 0.24;
       for (const [thigh, shin, shoeG, sx, off] of [
         [this.thighL, this.shinL, this.shoeL, -1, Math.PI],
         [this.thighR, this.shinR, this.shoeR, 1, 0],
       ] as const) {
         const c = cyc + off;
-        const A1 = walkAmp * Math.sin(c);
-        const bend = Math.max(0, -Math.sin(c - 0.7)) * 0.85;
-        poseLeg(thigh, shin, shoeG, sx * 0.092, A1, A1 - bend);
+        const lift = 0.09 * Math.max(0, Math.cos(c));
+        poseLegIK(thigh, shin, shoeG, sx * 0.092, sx * 0.099, ANK + lift, stride * Math.sin(c), lift <= 0.001);
       }
     } else if (legs === "crouch") {
-      poseLeg(this.thighL, this.shinL, this.shoeL, -0.092, 1.45, 0.05);
-      poseLeg(this.thighR, this.shinR, this.shoeR, 0.092, 1.45, 0.05);
+      // deep squat: feet planted under the body (ankZ +0.10), hips at
+      // 0.36 — the butt hangs just behind/above the heels, knees wide
+      // forward. In creep mode the feet alternate small planted steps
+      // (phase is distance-driven by the planner, ~0.31 m per cycle, so
+      // a stance foot stays world-still while the group creeps).
+      if (s.creep) {
+        const step = (p: number) => {
+          const q = ((p % 1) + 1) % 1;
+          if (q < 0.42) return { dz: lerp(-0.09, 0.09, ss01(q / 0.42)), lift: Math.sin((q / 0.42) * Math.PI) * 0.055 };
+          return { dz: lerp(0.09, -0.09, (q - 0.42) / 0.58), lift: 0 };
+        };
+        const sL = step(ph), sR = step(ph + 0.5);
+        poseLegIK(this.thighL, this.shinL, this.shoeL, -0.092, -0.105, ANK + sL.lift, 0.10 + sL.dz, sL.lift <= 0.001);
+        poseLegIK(this.thighR, this.shinR, this.shoeR, 0.092, 0.105, ANK + sR.lift, 0.10 + sR.dz, sR.lift <= 0.001);
+      } else {
+        poseLegIK(this.thighL, this.shinL, this.shoeL, -0.092, -0.105, ANK, 0.10, true);
+        poseLegIK(this.thighR, this.shinR, this.shoeR, 0.092, 0.105, ANK, 0.10, true);
+      }
     } else {
-      poseLeg(this.thighL, this.shinL, this.shoeL, -0.092, 0.02, 0.03);
-      poseLeg(this.thighR, this.shinR, this.shoeR, 0.092, -0.015, 0.03);
+      poseLegIK(this.thighL, this.shinL, this.shoeL, -0.092, -0.099, ANK, 0.01, true);
+      poseLegIK(this.thighR, this.shinR, this.shoeR, 0.092, 0.099, ANK, -0.01, true);
     }
     this.group.updateMatrixWorld(true);
   }

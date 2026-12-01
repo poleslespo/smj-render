@@ -67,7 +67,7 @@ export const ambT10 = (f: number) => AMBT[Math.max(0, Math.min(TOTAL, Math.floor
 
 // ---------------- stage state ----------------
 export type Rig = "MALAM" | "SIANG" | "FLASHBACK";
-export type JakaSt = { x: number; z: number; yaw: number; pose: JakaPose; phase: number; tremble: number; senter?: boolean };
+export type JakaSt = { x: number; z: number; yaw: number; pose: JakaPose; phase: number; tremble: number; senter?: boolean; creep?: boolean };
 export type MirahSt = { mode: "drag" | "stand" | "bust"; x: number; z: number; y: number; ph: number; scale: number; tilt: number };
 export type CardSt = { x: number; z: number; expr: string; sit: boolean; scale: number; gesture?: "chest" | "side" | "lap" | "point"; headYaw?: number };
 /** Petugas Lama staging (v3: a real 3D actor, petugas3d.ts — the faceless
@@ -166,12 +166,15 @@ export const stageAt10 = (f: number): EpStage => {
         const cx = lerp(-0.98, -0.72, u), cz = lerp(19.45, 17.6, u);
         st.chair = "free"; st.chairPos = { x: cx, z: cz, ry: 0 };
         st.jaka = J(cx + 0.05, cz + 0.50, Math.PI, "push", { phase: (1.87 * u / 1.05) % 1 });
-      } else { st.chair = "gudang"; st.jaka = J(0.35, 12.5, Math.PI / 2 + 0.4, "crouch"); }
+      } else { st.chair = "gudang"; st.jaka = J(0.40, 12.45, Math.PI / 2 + 0.4, "crouch"); }
       break;
-    case 10: // L11: vigil in the dark — crouched in the pos panning his
-      // phone camera, then standing at the glass, still recording
+    case 10: // L11: vigil in the dark — standing in the pos panning his
+      // phone camera, then standing at the glass, still recording.
+      // v4: the old sub-0 CROUCH read as Jaka perched inside the desk
+      // volume (hips below desk-top height, legs hidden behind it —
+      // user verdict on preview v3); standing is the clean read.
       st.flour = "fresh"; st.chair = "gudang";
-      if (sub === 0) st.jaka = J(POSJ.x, POSJ.z, -1.35 + Math.sin(u * Math.PI) * 0.3, "phone");
+      if (sub === 0) st.jaka = J(POSJ.x, POSJ.z, -1.35 + Math.sin(u * Math.PI) * 0.3, "phone2");
       else st.jaka = J(POSDOOR.x, POSDOOR.z, -Math.PI / 2 + (u - 0.5) * 0.55, "phone2");
       break;
     case 11: // L12: the lull (Jaka near-still at the glass), the bell
@@ -200,11 +203,15 @@ export const stageAt10 = (f: number): EpStage => {
       break;
     }
     case 14: // L15: Jaka crouches and creeps along the drag lines in the
-      // flour, beam on the marks; then stands and sweeps the beam wide
+      // flour, beam on the marks; then stands and sweeps the beam wide.
+      // v4: the creep is REAL — his squat feet alternate planted steps
+      // (creep phase is distance-driven: ~0.31 m of travel per cycle,
+      // so a stance foot stays world-still). The old version slid the
+      // static crouch 1.05 m and its legs read as broken/dangling.
       st.flour = "marked"; st.chair = "gudang";
       if (sub === 0) {
-        const cz = lerp(16.1, 17.15, u);
-        st.jaka = J(-0.08, cz, 0, "crouch", { senter: true });
+        const cz = lerp(16.3, 16.92, u);
+        st.jaka = J(-0.08, cz, 0, "crouch", { senter: true, creep: true, phase: 2 * u });
         st.coneTo = [-1.02, 0.06, cz + 1.0];
       } else {
         st.jaka = J(-0.1, 16.3, lerp(-0.3, 0.3, smooth(u)), "senter", { senter: true });

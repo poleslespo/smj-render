@@ -114,7 +114,7 @@ export class SusterEpisodeWorld {
     const camX = c.pos[0], camZ = c.pos[2];
     if (st.jaka) {
       this.jaka.group.visible = true;
-      this.jaka.update({ x: st.jaka.x, z: st.jaka.z, yaw: st.jaka.yaw, pose: st.jaka.pose, phase: st.jaka.phase, tremble: st.jaka.tremble, senter: st.jaka.senter }, t);
+      this.jaka.update({ x: st.jaka.x, z: st.jaka.z, yaw: st.jaka.yaw, pose: st.jaka.pose, phase: st.jaka.phase, tremble: st.jaka.tremble, senter: st.jaka.senter, creep: st.jaka.creep }, t);
     } else this.jaka.group.visible = false;
     this.standKey.intensity = 0;
     if (st.mirah) {
