@@ -21,6 +21,7 @@
 // close-up stay at Ruang Tiga.
 import { LB, LE, TOTAL } from "./timing10";
 import type { JakaPose } from "./jaka3d";
+import type { PetugasPose } from "./petugas3d";
 
 export const FPS = 30;
 export { TOTAL };
@@ -69,12 +70,16 @@ export type Rig = "MALAM" | "SIANG" | "FLASHBACK";
 export type JakaSt = { x: number; z: number; yaw: number; pose: JakaPose; phase: number; tremble: number; senter?: boolean };
 export type MirahSt = { mode: "drag" | "stand" | "bust"; x: number; z: number; y: number; ph: number; scale: number; tilt: number };
 export type CardSt = { x: number; z: number; expr: string; sit: boolean; scale: number; gesture?: "chest" | "side" | "lap" | "point"; headYaw?: number };
+/** Petugas Lama staging (v3: a real 3D actor, petugas3d.ts — the faceless
+ *  card was user-rejected on preview v2). yaw/headYaw are explicit so a
+ *  dialogue beat can hold BOTH faces to camera (v3 restage rule). */
+export type PetugasSt = { x: number; z: number; yaw: number; pose: PetugasPose; phase?: number; headYaw?: number; scale: number };
 export type EpStage = {
   rig: Rig; flour: "none" | "fresh" | "marked"; door: number; lamp: boolean;
   chair: "door" | "gudang" | "hidden" | "free";
   chairPos?: { x: number; z: number; ry: number }; // while chair === "free"
   coneTo?: V3; // flashlight cone on, aimed here (origin = Jaka's hand)
-  jaka?: JakaSt; mirah?: MirahSt; buWarti?: CardSt; petugas?: CardSt; petugas2?: CardSt;
+  jaka?: JakaSt; mirah?: MirahSt; buWarti?: CardSt; petugas?: PetugasSt; petugas2?: PetugasSt;
 };
 const J = (x: number, z: number, yaw: number, pose: JakaPose, extra: Partial<JakaSt> = {}): JakaSt =>
   ({ x, z, yaw, pose, phase: 0, tremble: 0, ...extra });
@@ -82,6 +87,8 @@ const M = (x: number, z: number, extra: Partial<MirahSt> = {}): MirahSt =>
   ({ mode: "drag", x, z, y: 0, ph: 0, scale: 1.1, tilt: 0, ...extra });
 const C = (x: number, z: number, expr: string, extra: Partial<CardSt> = {}): CardSt =>
   ({ x, z, expr, sit: false, scale: 0.88, ...extra });
+const P = (x: number, z: number, yaw: number, pose: PetugasPose, extra: Partial<PetugasSt> = {}): PetugasSt =>
+  ({ x, z, yaw, pose, scale: 0.92, ...extra });
 
 /** linear walk from A to B across a sub-shot: position, travel yaw and a
  *  distance-driven gait phase (~1.05 m per full cycle). */
@@ -261,8 +268,13 @@ export const stageAt10 = (f: number): EpStage => {
       // then walks to Ruang Tiga and lays his hand on its door
       st.rig = "SIANG";
       if (sub === 0) {
-        st.petugas = C(1.02, 14.1, "neutral", { scale: 0.92 });
-        st.jaka = J(1.14, 13.15, -0.1, "write");
+        // v3 RESTAGE (user verdict on preview v2, 2 Dec): this is a
+        // CONVERSATION — both faces must read, no backs to camera, no
+        // faceless card. The attendant tells it facing camera 3/4 (the
+        // Bu Warti bench grammar), head turned toward Jaka, hand
+        // gesturing; Jaka beside him also turns to camera as he writes.
+        st.petugas = P(1.02, 14.1, -2.67, "talk", { headYaw: -0.55 });
+        st.jaka = J(1.14, 13.15, -2.5, "write");
       } else if (sub === 1) { const w = walkTo(0.7, 15.2, -0.5, 16.8, u); st.jaka = J(w.x, w.z, w.yaw, "walk", { phase: w.phase }); }
       else st.jaka = J(-0.8, 16.85, -Math.PI / 2, "open");
       break;
@@ -280,8 +292,11 @@ export const stageAt10 = (f: number): EpStage => {
       if (sub === 0) break;
       if (sub === 1) {
         st.mirah = M(-1.0, -2.85, { ph: lerp(0.05, 0.28, u), scale: 1.05, y: 0.62 });
-        st.petugas = C(0.45, -3.35, "neutral", { scale: 0.92 });
-        st.petugas2 = C(0.55, -2.95, "neutral", { scale: 0.92 });
+        // v3: real 3D attendants WITH faces, staged INTO the widened
+        // L24b frame (the old close post cropped them out entirely) —
+        // bodies 3/4 to camera, heads turned toward Mirah as they coax
+        st.petugas = P(0.0, -3.45, -0.55, "coax", { headYaw: -0.5 });
+        st.petugas2 = P(0.52, -3.0, -0.3, "stand", { headYaw: -0.55 });
       } else {
         const z = lerp(5.0, 9.0, u);
         st.mirah = M(-0.95, z, { ph: ((z - 5.0) / DRAG_M) % 1 });
@@ -291,7 +306,11 @@ export const stageAt10 = (f: number): EpStage => {
       // her breath stops; the attendant hurries in to her
       st.rig = "FLASHBACK"; st.chair = "hidden"; st.flour = "none";
       st.mirah = M(-1.05, lerp(17.3, 17.55, u), { ph: lerp(0.26, 0.5, u) });
-      if (sub === 1) st.petugas = C(-0.15, lerp(14.8, 16.4, smooth(u)), "neutral", { scale: 0.92 });
+      if (sub === 1) { // v3: he hurries in on a diagonal toward her, legs
+        // really walking (phase from distance), face to the new N-post
+        const px = lerp(0.35, -0.35, smooth(u)), pz = lerp(15.0, 16.8, smooth(u));
+        st.petugas = P(px, pz, Math.atan2(-0.7, 1.8), "walk", { phase: (1.93 * u / 1.05) % 1 });
+      }
       break;
     case 25: // L26: Jaka's new ritual — he opens Ruang Tiga himself,
       // then pulls the wheelchair out and turns it square to the door
@@ -396,10 +415,10 @@ const KEYS: Key[] = [
   S(22, 0, hold([0.95, 1.45, 0.55], [-0.95, 1.38, -2.95])),                // L23a S12 MW stairs: Mirah teetering at the top step
   S(22, 1, hold([0.75, 1.15, -1.35], [-1.0, 0.55, -2.85])),                // L23b stairs: legs won't move, straining (close east post over the open side — v2 QC: farther posts left her small + camouflaged against the grey steps)
   S(23, 0, hold([-0.5, 2.02, 15.15], [-1.56, 2.02, 16.7])),                // L24a S4 INS bell (flashback)
-  S(23, 1, hold([0.85, 1.2, -1.2], [-1.0, 0.55, -2.9])),                   // L24b stairs refusal: she starts dragging anyway (close east post — v2 QC: farther posts left her small + camouflaged + a foreground card blob)
+  S(23, 1, hold([1.0, 1.4, 0.8], [-0.55, 0.6, -3.15], 52)),                // L24b stairs refusal (v3 repost): pulled back + widened so BOTH attendants stand IN frame with faces readable as she refuses them (v2's close east post cropped them out; the refusal needs someone to refuse)
   S(23, 2, hold([0.85, 1.55, 19.9], [-0.55, 0.55, 9.0])),                  // L24c locked from Ruang Tiga: the long drag approaches
   S(24, 0, hold([0.9, 0.5, 19.3], [-1.1, 0.3, 17.4])),                     // L25a S9 west variant: the last pulls
-  S(24, 1, hold([0.72, 1.5, 14.15], [-1.5, 1.28, 17.3])),                  // L25b S1 MW breath stops; attendant hurries in
+  S(24, 1, hold([-1.15, 1.7, 20.6], [-0.6, 0.8, 16.7])),                   // L25b N-post (v3): from the north end — Mirah at the door AND the attendant hurrying in both show their FACES (the old S1 post stood behind him); pulled up/back so she sits fully in frame, not cropped at the corner
   S(25, 0, hold([0.85, 1.45, 14.6], [-1.15, 0.95, 18.2])),                 // L26a S13 MW ritual: the door opens
   S(25, 1, hold([1.35, 1.5, 15.8], [-1.2, 0.8, 19.3])),                    // L26b positioning the wheelchair square to the door
   S(26, 0, hold([54.5, 2.0, 41.5], [60.3, 1.8, 31.0])),                    // L27a DEPAN: morning yard, Jaka crosses to the facade

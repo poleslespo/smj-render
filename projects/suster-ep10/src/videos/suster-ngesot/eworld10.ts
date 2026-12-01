@@ -1,25 +1,25 @@
 // Ep.10 episode world — the approved Puskesmas set (pworld, episode mode)
-// + the cast: Jaka, Mirah and Bu Warti all as REAL procedural 3D actors
-// in the set's own system (jaka3d.ts / mirah3d.ts / buwarti3d.ts — the
-// Tripo GLB Jaka was retired 1 Dec 21:17: it could not move fluidly;
-// the flat
-// cards read as pasted stickers next to the mesh cast and were rejected),
-// Petugas Lama still a template-system card (cast10 painter on the layang
-// Pool/Actor machinery, seen from behind). Per-frame: planner (story10)
+// + the cast: Jaka, Mirah, Bu Warti AND Petugas Lama all as REAL
+// procedural 3D actors in the set's own system (jaka3d.ts / mirah3d.ts /
+// buwarti3d.ts / petugas3d.ts — the Tripo GLB Jaka was retired 1 Dec
+// 21:17: it could not move fluidly; the flat cards read as pasted
+// stickers next to the mesh cast and were rejected; the petugas card
+// survived into v2 and the user rejected its FACELESS ball head on
+// preview v2, 2 Dec 00:11 — v3 rebuilds him in 3D with a full face).
+// Per-frame: planner (story10)
 // -> set states (rig/flour/door/lamp/chair/cone aim) -> cast staging ->
 // pool flush. Painters/actors get the ambient-gated time (ambT10) so the
 // L12 lull and the L16a hening freeze idle life too.
 import * as THREE from "three";
-import { Pen } from "../layang/toon";
-import { bodyBack } from "../banaspati/cast9";
 import { Pool, Actor, Fx, SU } from "../layang/cards";
 import { fxContact } from "../layang/toon";
 import { PuskesmasWorld } from "./pworld";
 import { stageAt10, camAt10, ambT10, lineAt } from "./story10";
-import { washFor, lidAt10, PETUGAS, SEED_PETUGAS } from "./cast10";
+import { lidAt10 } from "./cast10";
 import { JakaActor3D } from "./jaka3d";
 import { MirahActor3D } from "./mirah3d";
 import { BuWartiActor3D } from "./buwarti3d";
+import { PetugasActor3D } from "./petugas3d";
 
 /** stills-only override for Bu Warti (proof renders); never set by the
  *  episode itself, so staging is untouched in normal renders. */
@@ -32,9 +32,11 @@ export class SusterEpisodeWorld {
   set = new PuskesmasWorld();
   jaka: JakaActor3D;
   private pool = new Pool();
-  private mirah: Actor; private petugas: Actor; private petugas2: Actor;
+  private mirah: Actor;
   private mirah3d = new MirahActor3D();
   private buWarti3d = new BuWartiActor3D();
+  private petugas3d = new PetugasActor3D();
+  private petugas3d2 = new PetugasActor3D();
   /** warm local key for the L23a flashback stand shot ONLY: the FLASHBACK
    *  rig's cold blue key sinks the living Mirah into the dark (she read as
    *  a ghost, not a living nurse). This spot fires only while she is in
@@ -60,22 +62,14 @@ export class SusterEpisodeWorld {
     this.root.add(this.jaka.group);
     this.root.add(this.mirah3d.group);
     this.root.add(this.buWarti3d.group);
+    this.root.add(this.petugas3d.group);
+    this.root.add(this.petugas3d2.group);
     this.root.add(this.standKey);
     this.root.add(this.standKey.target);
     this.root.add(this.fill);
     this.jaka.group.visible = false;
     this.mirah = new Actor(this.root, bodyGeo);
-    this.petugas = new Actor(this.root, bodyGeo);
-    this.petugas2 = new Actor(this.root, bodyGeo);
     this.fxBlob = new Fx(this.root);
-  }
-
-  private stageCard(a: Actor, key: string, draw: (p: Pen) => void, x: number, y: number, z: number, camX: number, camZ: number, s = 1, tilt = 0) {
-    a.r = this.pool.req(key, 1080, 1800, 1.8, draw);
-    a.mesh.visible = true;
-    a.mesh.position.set(x, y, z);
-    a.mesh.rotation.set(0, Math.atan2(camX - x, camZ - z), tilt);
-    a.mesh.scale.set(s, s, s);
   }
   private blob(x: number, z: number, w: number, y = 0.03) {
     this.fxBlob.r = this.pool.req("blob|contact|#10130f", 128, 128, 1, (p) => fxContact(p, "#10130f"));
@@ -111,12 +105,13 @@ export class SusterEpisodeWorld {
     this.set.update(f, cam, scene);
     cam.rotateZ(c.roll);
     // ---- cast ----
-    for (const a of [this.mirah, this.petugas, this.petugas2]) a.mesh.visible = false;
+    this.mirah.mesh.visible = false;
     this.mirah3d.group.visible = false;
     this.buWarti3d.group.visible = false;
+    this.petugas3d.group.visible = false;
+    this.petugas3d2.group.visible = false;
     this.fxBlob.mesh.visible = false;
     const camX = c.pos[0], camZ = c.pos[2];
-    const wash = washFor(st.rig);
     if (st.jaka) {
       this.jaka.group.visible = true;
       this.jaka.update({ x: st.jaka.x, z: st.jaka.z, yaw: st.jaka.yaw, pose: st.jaka.pose, phase: st.jaka.phase, tremble: st.jaka.tremble, senter: st.jaka.senter }, t);
@@ -172,11 +167,16 @@ export class SusterEpisodeWorld {
       });
       this.blob(x, z, 0.78 * (b?.scale ?? 0.88));
     }
-    for (const [actor, cs] of [[this.petugas, st.petugas], [this.petugas2, st.petugas2]] as const) {
+    for (const [actor, cs, blk] of [[this.petugas3d, st.petugas, 9], [this.petugas3d2, st.petugas2, 13]] as const) {
       if (!cs) continue;
-      // the old attendant is mostly seen from behind (STAGING L22/L24/L25:
-      // 3/4-back framing saves cast and keeps the mystery on Mirah)
-      this.stageCard(actor, `petugas-back`, (p) => { bodyBack(p, PETUGAS, SEED_PETUGAS); wash(p); }, cs.x, 0, cs.z, camX, camZ, cs.scale);
+      // Petugas Lama as the real 3D actor (petugas3d.ts): full structured
+      // face + blink, explicit yaw/headYaw from the planner so dialogue
+      // beats hold his face to camera (v3 — the faceless back-card of v2
+      // was user-rejected). Two instances differ only by blink clock.
+      actor.update({
+        x: cs.x, z: cs.z, yaw: cs.yaw, pose: cs.pose, phase: cs.phase,
+        headYaw: cs.headYaw, scale: cs.scale, blink: blk,
+      }, t);
       this.blob(cs.x, cs.z, 0.72 * cs.scale);
     }
     // ---- subject fill: park it off the primary subject's shoulder,
@@ -195,7 +195,7 @@ export class SusterEpisodeWorld {
       } else this.fill.intensity = 0;
     }
     this.pool.flush();
-    for (const a of [this.mirah, this.petugas, this.petugas2]) a.bind();
+    this.mirah.bind();
     this.fxBlob.bind();
     return new THREE.Vector3(...this.focus);
   }

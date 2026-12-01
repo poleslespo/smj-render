@@ -23,10 +23,27 @@ import { dofAt10, stageAt10 } from "./story10";
 import { LB, LE } from "./timing10";
 
 export const GRADE_DAY10: GradeParams = {
-  ky: [0, 0.16, 0.38, 0.64, 0.86, 0.96, 1],
-  sat: [1.0, 1.04, 1.06],
+  // v3 colour pass: day/morning must be BRIGHT *and* COLOURFUL — richer
+  // saturation, a touch less midtone lift (the old curve washed colour
+  // toward white even in full daylight)
+  ky: [0, 0.13, 0.31, 0.57, 0.83, 0.94, 1],
+  sat: [1.08, 1.15, 1.13],
   tintS: [0.012, 0.004], tintM: [0.004, 0.001], tintH: [-0.006, 0.003],
   vig: [0.08, 0.5],
+};
+
+/** v3 night grade (Ep.10-local; Ep.9's shared GRADE_NIGHT_R untouched):
+ *  the rework night curve lifted mids so hard (0.5 -> 0.60, 0.75 -> 0.84)
+ *  that every material read pale/washed even outside the horror beats —
+ *  user verdict on preview v2. This curve keeps the night DARK where the
+ *  lighting is dark but lets colours keep their real saturation; horror
+ *  pallor belongs to the designed beats (lull, hening, reveal), built by
+ *  light and shadow, not by a global desaturating wash. */
+export const GRADE_NIGHT10: GradeParams = {
+  ky: [0, 0.11, 0.28, 0.53, 0.80, 0.93, 1],
+  sat: [1.06, 1.16, 1.14],
+  tintS: [0.028, 0.003], tintM: [0.006, 0], tintH: [-0.012, 0.005],
+  vig: [0.15, 0.45],
 };
 
 /** preview windows: L01-L03 (frames LB[0]..LE[2]) + L16 (LB[15]..LE[15]) */
@@ -54,7 +71,7 @@ const Inner: React.FC<{ map?: (f: number) => number; jaka: JakaActor3D; bw?: BwO
     lens: new LensBlur({ maxCoC: 14, nearScale: 1.2 }),
     bloom: makeBloom(),
     tone: new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL }),
-    grade: new GradeEffect(GRADE_NIGHT_R, 1),
+    grade: new GradeEffect(GRADE_NIGHT10, 1),
   }), [camera, scene]);
   useEffect(() => () => fx.ink.dispose(), [fx]);
   const post = useMemo(() => (
@@ -77,7 +94,7 @@ const Inner: React.FC<{ map?: (f: number) => number; jaka: JakaActor3D; bw?: BwO
   fpt.set(...world.focus);
   fx.lens.focus = Math.max(0.3, fpt.sub(cam.position).dot(fwd));
   fx.lens.cInf = world.cInf;
-  fx.grade.set(stageAt10(f).rig === "SIANG" ? GRADE_DAY10 : GRADE_NIGHT_R);
+  fx.grade.set(stageAt10(f).rig === "SIANG" ? GRADE_DAY10 : GRADE_NIGHT10);
   return (
     <>
       <primitive object={world.root} dispose={null} />

@@ -34,7 +34,7 @@ const floorTex = () => ctex("snFloor", 512, 512, (g, r) => {
   for (let i = 0; i < 260; i++) g.fillRect(r() * 512, r() * 512, 2.5, 2.5);
 });
 const wallTileTex = () => ctex("snWallTile", 384, 384, (g, r) => {
-  g.fillStyle = "#b7ccbd"; g.fillRect(0, 0, 384, 384);
+  g.fillStyle = "#a9c8b2"; g.fillRect(0, 0, 384, 384);
   g.strokeStyle = "#8ba593"; g.lineWidth = 3;
   for (const p of [0, 128, 256, 383]) { g.beginPath(); g.moveTo(p, 0); g.lineTo(p, 384); g.stroke(); g.beginPath(); g.moveTo(0, p); g.lineTo(384, p); g.stroke(); }
   g.fillStyle = "rgba(255,255,255,0.06)";
@@ -43,7 +43,7 @@ const wallTileTex = () => ctex("snWallTile", 384, 384, (g, r) => {
 /** room name board: white board, teal border, bold dark text */
 const boardTex = (key: string, text: string, sub = "") => ctex(key, 512, 160, (g) => {
   g.fillStyle = "#eef0ea"; g.fillRect(0, 0, 512, 160);
-  g.strokeStyle = "#1f5f5b"; g.lineWidth = 10; g.strokeRect(8, 8, 496, 144);
+  g.strokeStyle = "#17635c"; g.lineWidth = 10; g.strokeRect(8, 8, 496, 144);
   g.fillStyle = "#173f3c"; g.textAlign = "center"; g.textBaseline = "middle";
   g.font = "bold 64px Arial, sans-serif";
   g.fillText(text, 256, sub ? 62 : 80);
@@ -68,7 +68,7 @@ const posterTex = (key: string, head: string, title: string, lines: string[], ac
 });
 const mainSignTex = () => ctex("snMainSign", 1024, 256, (g) => {
   g.fillStyle = "#eef0ea"; g.fillRect(0, 0, 1024, 256);
-  g.strokeStyle = "#1f5f5b"; g.lineWidth = 12; g.strokeRect(10, 10, 1004, 236);
+  g.strokeStyle = "#17635c"; g.lineWidth = 12; g.strokeRect(10, 10, 1004, 236);
   g.fillStyle = "#d23b2e"; g.fillRect(52, 68, 120, 120);
   g.fillStyle = "#ffffff"; g.fillRect(97, 88, 30, 80); g.fillRect(72, 113, 80, 30);
   g.fillStyle = "#173f3c"; g.textAlign = "left"; g.font = "bold 84px Arial, sans-serif";
@@ -110,8 +110,8 @@ const flourTex = () => ctex("snFlour", 512, 512, (g, r) => {
  * header, one row per night — Jaka works most of them. */
 const jadwalTex = () => ctex("snJadwal", 512, 384, (g) => {
   g.fillStyle = "#eef0ea"; g.fillRect(0, 0, 512, 384);
-  g.strokeStyle = "#1f5f5b"; g.lineWidth = 8; g.strokeRect(6, 6, 500, 372);
-  g.fillStyle = "#1f5f5b"; g.fillRect(6, 6, 500, 62);
+  g.strokeStyle = "#17635c"; g.lineWidth = 8; g.strokeRect(6, 6, 500, 372);
+  g.fillStyle = "#17635c"; g.fillRect(6, 6, 500, 62);
   g.fillStyle = "#ffffff"; g.textAlign = "center"; g.font = "bold 36px Arial, sans-serif";
   g.fillText("JADWAL JAGA MALAM", 256, 50);
   g.font = "bold 30px Arial, sans-serif"; g.fillStyle = "#22332e";
@@ -138,7 +138,7 @@ const clockTex = () => ctex("snClock", 256, 256, (g) => {
   };
   hand(((11.95 / 12)) * Math.PI * 2, 62, 10, "#22332e");   // hour: almost 12
   hand((57 / 60) * Math.PI * 2, 92, 7, "#22332e");         // minute: 57
-  hand((24 / 60) * Math.PI * 2, 100, 3, "#a52a20");        // second hand, red
+  hand((24 / 60) * Math.PI * 2, 100, 3, "#bc3524");        // second hand, red
   g.fillStyle = "#22332e"; g.beginPath(); g.arc(128, 128, 9, 0, Math.PI * 2); g.fill();
 });
 /** morning parking yard (depan puskesmas): worn asphalt, parking bays
@@ -223,9 +223,9 @@ export class PuskesmasWorld {
     // ---- materials ----
     const floorM = lam("snFloor", () => ({ map: floorTex() }));
     const ceilM = lam("snCeil", () => ({ color: "#8f938c" }));
-    const wallUpM = lam("snWallUp", () => ({ color: "#c9c2b0" }));
+    const wallUpM = lam("snWallUp", () => ({ color: "#cfc4a8" }));
     const wallLoM = lam("snWallLo", () => ({ map: wallTileTex() }));
-    const skirtM = lam("snSkirt", () => ({ color: "#4e5a52" }));
+    const skirtM = lam("snSkirt", () => ({ color: "#3f5c49" }));
     const frameM = lam("snFrame", () => ({ color: "#45423c" }));
     const glassM = lam("snGlass", () => ({ color: "#16222e" }));
     const metalM = lam("snMetal", () => ({ color: "#8f979e" }));
@@ -236,7 +236,7 @@ export class PuskesmasWorld {
     const woodM = lam("snWood", () => ({ map: beam() }));
     const vinylM = lam("snVinyl", () => ({ color: "#2c2f36" }));
     const tyreM = lam("snTyre", () => ({ color: "#1b1d20" }));
-    const redM = lam("snRed", () => ({ color: "#a52a20" }));
+    const redM = lam("snRed", () => ({ color: "#bc3524" }));
 
     const b = new Batch();       // shadow-casting set
     const bTop = new Batch();    // ceiling: must NOT cast, or the key light never enters
@@ -277,8 +277,8 @@ export class PuskesmasWorld {
     b.add(boxGeo(V(-1.78, 0, -4.18), V(1.78, 3.0, -4), 1), wallUpM);   // near end wall
     // far end: double door (closed) with push bars + dark glass
     b.add(boxGeo(V(-0.85, 0, 21.94), V(0.85, 2.3, 22.02), 1), frameM);
-    b.add(boxGeo(V(-0.78, 0.06, 21.9), V(-0.04, 2.22, 21.96), 1), lam("snDoorEnd", () => ({ color: "#3f5a58" })));
-    b.add(boxGeo(V(0.04, 0.06, 21.9), V(0.78, 2.22, 21.96), 1), lam("snDoorEnd", () => ({ color: "#3f5a58" })));
+    b.add(boxGeo(V(-0.78, 0.06, 21.9), V(-0.04, 2.22, 21.96), 1), lam("snDoorEnd", () => ({ color: "#2f6b62" })));
+    b.add(boxGeo(V(0.04, 0.06, 21.9), V(0.78, 2.22, 21.96), 1), lam("snDoorEnd", () => ({ color: "#2f6b62" })));
     b.add(boxGeo(V(-0.7, 1.5, 21.88), V(-0.12, 2.1, 21.92), 1), glassM);
     b.add(boxGeo(V(0.12, 1.5, 21.88), V(0.7, 2.1, 21.92), 1), glassM);
     b.add(boxGeo(V(-0.72, 1.02, 21.86), V(-0.1, 1.1, 21.9), 1), metalM);
@@ -308,12 +308,12 @@ export class PuskesmasWorld {
       if (side < 0) b.add(quad(V(-1.585, y0, zc + hw), V(-1.585, y0, zc - hw), V(-1.585, y1, zc - hw), V(-1.585, y1, zc + hw)), bm);
       else b.add(quad(V(1.585, y0, zc - hw), V(1.585, y0, zc + hw), V(1.585, y1, zc + hw), V(1.585, y1, zc - hw)), bm);
     };
-    door(-1, 4, 0.95, "snDoor1", "#77866f", "RUANG SATU");
-    door(-1, 10, 0.95, "snDoor2", "#7d7264", "RUANG DUA");
-    door(-1, 17.5, 1.0, "snDoor3", "#527a6e", "RUANG TIGA", "", true);
-    door(1, 5.5, 0.95, "snDoorA", "#877c58", "APOTEK");
+    door(-1, 4, 0.95, "snDoor1", "#69855c", "RUANG SATU");
+    door(-1, 10, 0.95, "snDoor2", "#7a6547", "RUANG DUA");
+    door(-1, 17.5, 1.0, "snDoor3", "#3e7a63", "RUANG TIGA", "", true);
+    door(1, 5.5, 0.95, "snDoorA", "#8f7c46", "APOTEK");
     door(1, 12, 0.95, "snDoorG", "#676c72", "GUDANG");
-    door(1, 18.5, 0.95, "snDoorP", "#71837a", "RUANG PERAWATAN");
+    door(1, 18.5, 0.95, "snDoorP", "#5f826d", "RUANG PERAWATAN");
 
     // ---- Ruang Tiga leaf on its hinge (south jamb, z 17.0; swings INTO the
     // room). Geometry is hinge-local: slab x -0.03..0.03, z 0..1.0 — identical
@@ -322,7 +322,7 @@ export class PuskesmasWorld {
     this.doorGroup.position.set(-1.6, 0, 17.0);
     {
       const db = new Batch();
-      const leafM = lam("snDoor3", () => ({ color: "#527a6e" }));
+      const leafM = lam("snDoor3", () => ({ color: "#3e7a63" }));
       db.add(boxGeo(V(-0.03, 0.04, 0), V(0.03, 2.14, 1.0), 1), leafM);
       db.add(boxGeo(V(0.028, 0.94, 0.79), V(0.052, 1.18, 0.85), 1), metalM);   // handle backplate
       db.add(boxGeo(V(0.04, 1.1, 0.66), V(0.07, 1.14, 0.84), 1), metalM);     // lever
@@ -345,7 +345,7 @@ export class PuskesmasWorld {
       }
       b.add(boxGeo(V(sx0, 0, -4.0), V(sx1, 0.85, -3.5), 1.2), stepM); // landing
       // entrance door on the south end wall, at landing level
-      const endSlab = lam("snDoorEnd", () => ({ color: "#3f5a58" }));
+      const endSlab = lam("snDoorEnd", () => ({ color: "#2f6b62" }));
       b.add(boxGeo(V(-1.56, 0.85, -4.03), V(-0.5, 2.78, -3.97), 1), frameM);
       b.add(boxGeo(V(-1.5, 0.88, -3.99), V(-0.56, 2.72, -3.95), 1), endSlab);
       b.add(boxGeo(V(-0.66, 1.62, -3.97), V(-0.62, 1.86, -3.93), 1), metalM);
@@ -558,10 +558,10 @@ export class PuskesmasWorld {
     // Same Batch/lam system as the interior set. ----
     {
       const concM = lam("snConc", () => ({ color: "#a3a099" }));
-      const grassM = lam("snGrass", () => ({ color: "#56743c" }));
-      const leafM = lam("snLeaf", () => ({ color: "#425f31" }));
+      const grassM = lam("snGrass", () => ({ color: "#4c7a30" }));
+      const leafM = lam("snLeaf", () => ({ color: "#3c6630" }));
       const trunkM = lam("snTrunk", () => ({ color: "#6b4a33" }));
-      const tealM = lam("snTeal", () => ({ color: "#1f5f5b" }));
+      const tealM = lam("snTeal", () => ({ color: "#17635c" }));
       const roofM = lam("snRoof", () => ({ color: "#3a3f45" }));
       const flagWM = lam("snFlagW", () => ({ color: "#e8e6da" }));
       const asphM = lam("snAsphaltM", () => ({ map: asphaltTex() }));
@@ -758,7 +758,11 @@ export class PuskesmasWorld {
     cam.position.set(...c.pos); cam.up.set(0, 1, 0); cam.lookAt(...c.look);
     cam.fov = c.fov; cam.near = 0.2; cam.far = 200; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     cam.layers.enable(NOINK);
-    TONE.uLambert.value = 0.45; TONE.uSideK.value = 0.85; TONE.uTerm.value = 0.3; TONE.uSat.value = 1.0;
+    // v3 colour pass (user verdict on v2: the whole episode read PALE /
+    // washed): the toon shader's saturation rides UP for episode renders
+    // so every material shows its real colour — horror darkness stays in
+    // the lighting/shadows of the designed beats, not in global pallor.
+    TONE.uLambert.value = 0.45; TONE.uSideK.value = 0.85; TONE.uTerm.value = 0.3; TONE.uSat.value = 1.22;
     const rig = this.rig;
     if (rig === "SIANG") {
       this.key.position.set(3.5, 8, 26); this.key.target.position.set(0, 0.5, 9);
