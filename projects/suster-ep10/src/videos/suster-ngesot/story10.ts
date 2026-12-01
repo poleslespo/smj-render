@@ -366,7 +366,7 @@ const KEYS: Key[] = [
   S(8, 1, hold([1.12, 1.62, -2.7], [-0.3, 1.2, 16.5])),                    // L09b S0 W: he sets out down the corridor
   S(9, 0, hold([0.55, 0.85, 14.9], [-0.75, 0.25, 17.3])),                  // L10a crouched at the door, scattering flour (hand + sack in frame)
   S(9, 1, hold([1.45, 1.6, 14.6], [-0.85, 0.7, 18.6])),                    // L10b pushing the wheelchair south
-  S(9, 2, hold([-0.5, 1.3, 9.6], [1.55, 0.9, 12.2])),                      // L10c S15 MW Gudang: chaining it, crouched
+  S(9, 2, hold([-0.75, 1.25, 9.3], [1.1, 0.85, 12.3])),                    // L10c MW Gudang: chaining it, crouched (aim widened — v2 QC: Jaka fell just out of frame)
   S(10, 0, hold([4.25, 1.7, -0.45], [2.25, 0.85, -1.95])),                // L11a POS vigil crouch: phone panning (pulled back — v2 QC: was a giant back-of-head at 0.85 m)
   S(10, 1, hold([4.15, 1.6, -3.5], [1.85, 1.05, -2.92])),                  // L11b POS: standing at the glass, recording
   S(11, 0, hold([-1.2, 1.5, 3.5], [2.4, 1.0, -2.0])),                      // L12a the lull: the lit pos across the dark (locked)
