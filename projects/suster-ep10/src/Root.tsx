@@ -9,6 +9,8 @@ import { BanaspatiEp, BanaspatiTestComp } from "./videos/banaspati/Episode";
 import { BanaspatiEp2, BanaspatiEp2TestComp, TEST2_LEN } from "./videos/banaspati/Episode2";
 import { BanaspatiRework } from "./videos/banaspati/Rework";
 import { SusterScenes } from "./videos/suster-ngesot/Scenes";
+import { KepalaScenes } from "./videos/kepala-buntung/Scenes";
+import { KepalaEp11, EP11_FRAMES } from "./videos/kepala-buntung/Episode11";
 import { SusterEp10, SusterPreview, PREV_LEN } from "./videos/suster-ngesot/Episode";
 import { TOTAL as EP10_FRAMES } from "./videos/suster-ngesot/timing10";
 import { TOTAL as EP9_FRAMES, TEST_OFF, TEST_LEN } from "./videos/banaspati/timing9";
@@ -28,5 +30,7 @@ export const Root: React.FC = () => (
     <Composition id="SusterScenes" component={SusterScenes} durationInFrames={8} fps={30} width={1080} height={1920} />
     <Composition id="SusterEp10" component={SusterEp10} durationInFrames={EP10_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="SusterPreview" component={SusterPreview} durationInFrames={PREV_LEN} fps={30} width={1080} height={1920} />
+    <Composition id="KepalaScenes" component={KepalaScenes} durationInFrames={5} fps={30} width={1080} height={1920} />
+    <Composition id="KepalaEp11" component={KepalaEp11} durationInFrames={EP11_FRAMES} fps={30} width={1080} height={1920} />
   </>
 );

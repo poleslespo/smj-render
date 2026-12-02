@@ -370,7 +370,7 @@ const pushMicro = (pos: V3, look: V3, fov: number, k: number): Key["s"] => (f) =
 };
 
 const KEYS: Key[] = [
-  S(0, 0, hold([0.95, 1.7, 3.8], [-0.35, 0.95, 12.0])),                    // L01a corridor: Jaka patrols north, beam ahead
+  S(0, 0, hold([0.6, 1.66, 21.2], [-0.15, 1.02, 10.2])),                   // L01a REUPLOAD v6 (anti-seret, revisi PEMBUKA saja): S3 BALIK-UTARA — reverse wide dari ujung utara, Jaka patroli MENDEKATI kamera, senter ke arah lensa. Pos digeser ke sisi timur + bidik ke jalur patroli: pos S3 mentah [-0.85,1.66,21.2] menaruh punggung kursi roda (home -0.98,19.45) persis di bawah lensa sebagai blob blur. v5 membuka dari pos selatan [0.95,1.7,3.8] memunggungi Jaka; isi adegan/acting identik, hanya sudut pembuka yang diganti.
   S(0, 1, hold([4.25, 1.8, -3.45], [2.45, 0.8, -2.0])),                    // L01b POS desk: writing the log book
   S(1, 0, hold([0.72, 1.5, 14.15], [-1.5, 1.28, 17.3])),                   // L02a S1 MW door
   S(1, 1, hold([0.3, 0.4, 15.5], [-1.05, 0.04, 17.7])),                    // L02b S5 INS floor
