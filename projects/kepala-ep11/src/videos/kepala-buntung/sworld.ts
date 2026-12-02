@@ -266,12 +266,17 @@ export class SchoolWorld {
       b.add(boxGeo(V(-1.7, top - 0.035, zFront - 0.045), V(1.7, top, zFront), 1), skirtM); // nosing
       for (const s of [-1, 1]) b.add(boxGeo(V(s * 1.7, 0, zFront), V(s * 2.05, top, zBack), 1), concM); // cheeks
     }
-    // sloped stair rails on posts (pworld stairs pattern)
+    // sloped stair rails on posts (pworld stairs pattern). The rail
+    // RISES toward the door (+z): RotationX(+(PI/2 - slope)) tips the
+    // cylinder's top end north-and-up, parallel to the treads and
+    // meeting every post top. (v3 verdict fix: the old NEGATIVE angle
+    // ran the rail backwards — high over the yard, diving to ankle
+    // height at the terrace, slicing diagonally through climbers.)
     {
       const slope = Math.atan2(0.85, 4.5), railLen = Math.hypot(0.85, 4.5) + 0.3;
       for (const s of [-1, 1]) {
         const cyl = new THREE.CylinderGeometry(0.028, 0.028, railLen, 10);
-        const mtx = new THREE.Matrix4().makeRotationX(-(Math.PI / 2 - slope)).setPosition(s * 1.62, 1.32, -11.85);
+        const mtx = new THREE.Matrix4().makeRotationX(Math.PI / 2 - slope).setPosition(s * 1.62, 1.32, -11.85);
         b.add(cyl, woodM, mtx);
         for (let i = 0; i < 5; i++) {
           const top = 0.17 * (i + 1), zc = -14.1 + 0.9 * i + 0.45;

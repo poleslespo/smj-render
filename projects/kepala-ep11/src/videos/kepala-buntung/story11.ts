@@ -248,7 +248,10 @@ export const stageAt11 = (f: number): EpStage11 => {
         st.satria = SA(TERR_S.x, TERR_S.z, -3.02, "stand", { y: FY, headYaw: -0.5, folderV: true });
         st.darto = DA(TERR_D.x, TERR_D.z, 2.92, "talk", { y: FY, headYaw: 0.18 });
       } else {
-        st.satria = SA(0.45, -8.8, 0.15, "stand", { y: FY, folderV: true });
+        // v3 audit fix: he turns toward the camera side, head glancing
+        // back at the entrance — the old staging faced him north for a
+        // corridor camera that could only see the closed doors' backs.
+        st.satria = SA(0.45, -8.8, -3.05, "stand", { y: FY, headYaw: 0.5, folderV: true });
         st.darto = DA(TERR_D.x, TERR_D.z, 2.92, "stand", { y: FY, headYaw: 0.1 });
       }
       break;
@@ -470,7 +473,7 @@ const KEYS11: Key11[] = [
   S11(3, 0, hold11([0.1, 2.42, -13.4], [-0.02, 2.12, -8.8], 44)),         // L04a S3 EXACT: "Itu Meneer Buntung"
   S11(3, 1, hold11([0.6, 1.9, -11.6], [-0.1, 1.6, -8.8], 42)),            // L04b tighter two-shot
   S11(4, 0, hold11([0.1, 2.42, -13.4], [-0.02, 2.12, -8.8], 44)),         // L05a S3 terrace: Darto tells the rounds
-  S11(4, 1, hold11([0.3, 1.7, -4.5], [0.4, 1.4, -8.8], 44)),              // L05b from the corridor: Satria turns to look north
+  S11(4, 1, hold11([0.9, 1.5, -13.8], [0.0, 1.35, -8.8], 42)),            // L05b terrace two-shot up the stair axis — v3 audit fix: old [0.3,1.7,-4.5] sat INSIDE the corridor behind the closed entrance doors and rendered 65 frames of blank door-backs; a west-side retry put the stair rail across both men's legs, so the camera sits between the rails looking up at the terrace, Satria turning toward the entrance
   S11(5, 0, hold11([2.5, 1.8, -26], [0, 1.2, -35], 48)),                  // L06a gate: he enters the yard
   S11(5, 1, hold11([3.2, 1.6, -17], [0, 0.75, -12], 46)),                 // L06b the steps, tread by tread
   S11(5, 2, hold11([1.3, 1.6, -7.0], [0, 1.1, 2], 46)),                   // L06c corridor north
@@ -479,16 +482,16 @@ const KEYS11: Key11[] = [
   S11(6, 2, hold11([1.4, 1.6, 5.5], [-0.3, 1.2, 9.5], 44)),               // L07c stop at KELAS IX
   S11(7, 0, hold11([1.3, 1.7, -7.5], [0, 1.2, 0], 46)),                   // L08a Satria sets out, senter up
   S11(7, 1, hold11([-1.2, 1.6, 8], [0, 1.2, 0], 46)),                     // L08b from the north: he walks on
-  S11(8, 0, hold11([1.4, 1.5, 8.0], [-0.6, 1.0, 12], 44)),                // L09a stacking the chairs
+  S11(8, 0, hold11([1.9, 1.7, 7.4], [-0.65, 1.15, 11.8], 44)),             // L09a stacking the chairs — v3 audit fix: old angle clipped his head at the frame corner early and hid him behind pile A later; recentred on Satria with the pile behind his hands
   S11(8, 1, hold11([-1.3, 1.6, 14.5], [0, 1.2, 9], 44)),                  // L09b walking off south, senter up
   S11(8, 2, hold11([1.2, 1.9, 20], [-0.3, 1.0, 11], 46)),                 // L09c wide: the stack bars the corridor
   S11(9, 0, hold11([1.4, 1.6, 6.5], [0, 1.0, 12.5], 44)),                 // L10a approaching the stack
   S11(9, 1, hold11([-1.2, 1.6, 19], [0, 1.1, 12], 44)),                   // L10b already past it — the stack untouched
   S11(10, 0, hold11([-1.4, 1.7, 6], [0.8, 1.1, 11.5], 46)),               // L11a PAGI wide: the neat stack
   S11(10, 1, hold11([-0.6, 1.5, 9.0], [1.2, 1.0, 12.4], 44)),             // L11b Satria stares at the tidy chairs
-  S11(11, 0, hold11([-1.2, 1.6, 8.5], [0.8, 1.3, 12.5], 44)),             // L12a phone up, recording north
+  S11(11, 0, hold11([1.9, 1.65, 16.2], [0.75, 1.25, 12.1], 44)),          // L12a phone up, recording north — v3 audit fix: old back view hid the phone entirely; front 3/4 from the north-east so the raised phone + lit screen read
   S11(11, 1, hold11([0.9, 1.6, 9.0], [0, 1.2, 23], 46)),                  // L12b only the lantern floats down the corridor
-  S11(12, 0, hold11([6, 2.2, -32], [0, 1.2, -16], 50)),                   // L13a wide yard: Satria follows, Hendrik at the steps
+  S11(12, 0, hold11([2.8, 2.0, -35], [0, 1.1, -14], 50)),                 // L13a wide yard: Satria follows, Hendrik at the steps — v3 audit fix: old [6,2.2,-32] left Satria 16-26° off-axis (out of frame for the whole sub-shot); pulled to the gate axis so follower AND followed stay in frame
   S11(12, 1, hold11([3.0, 1.5, -19], [0, 1.2, -11], 46)),                 // L13b Satria at the steps' foot, looking up
   S11(13, 0, hold11([2.2, 1.9, -22.5], [0, 1.0, -12], 50)),               // L14a up the steps — v2 FIX: old [3.4,1.7,-18]/fov46 put Hendrik ~14° off-axis vs 13.4° half-FOV, ~60% out right at f1715; pulled back south + centred on the stair axis so he stays whole from the first tread, sign still in frame
   S11(13, 1, hold11([0.3, 1.9, -7.9], [0, 1.1, 0], 54)),                  // L14b corridor north — v2 FIX: old [1.3,1.6,-7.5] had him ~13° off-axis at the cut (f1757, half out right); centred on the corridor axis at its south end + widened so he enters whole (camera stays INSIDE — the entrance doors are closed, an exterior shot sees only the door)

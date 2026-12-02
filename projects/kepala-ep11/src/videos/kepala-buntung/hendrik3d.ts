@@ -1,9 +1,11 @@
 // Meneer Hendrik as REAL 3D geometry — the jaka3d.ts actor system with
-// the head REMOVED BY DESIGN: he is the Kepala Buntung. There is no head
-// group, no neck flesh, no blood — the suit's HIGH COLLAR closes over
-// the neck and is capped with a dark cloth disc (the collar's shadowed
-// opening), exactly as the script locks it ("leher tertutup kerah
-// tinggi, tanpa darah"). Dark-grey colonial wool suit + tie, white
+// the head AND NECK REMOVED BY DESIGN: he is the Kepala Buntung. There
+// is no head group, no neck, no flesh, no blood — the torso ENDS at the
+// shoulder line and only a FLAT collar rim lies on the shoulders, its
+// opening closed by a dark cloth disc flush with the rim (the Ep.11 v3
+// verdict: the old tall collar cylinder read as a head/neck stump from
+// behind — "leher sampai kepala sekalian yang tidak ada"). Dark-grey
+// colonial wool suit + tie, white
 // shirt front, tall boots. In his right hand an OIL LANTERN with a real
 // flame: emissive glass + a warm PointLight that rides the hand, so the
 // light genuinely lights Satria, the doors and the floor around him —
@@ -110,7 +112,7 @@ export class HendrikActor3D {
     const prof: THREE.Vector2[] = [
       new THREE.Vector2(0.02, -0.06), new THREE.Vector2(0.185, -0.06), new THREE.Vector2(0.20, 0.08),
       new THREE.Vector2(0.205, 0.22), new THREE.Vector2(0.20, 0.33), new THREE.Vector2(0.185, 0.43),
-      new THREE.Vector2(0.15, 0.485), new THREE.Vector2(0.09, 0.5),
+      new THREE.Vector2(0.155, 0.462), new THREE.Vector2(0.10, 0.472),
     ];
     const body = new THREE.Mesh(new THREE.LatheGeometry(prof, 28), suit);
     body.castShadow = true;
@@ -156,27 +158,28 @@ export class HendrikActor3D {
     hanky.rotation.z = 0.15;
     this.torso.add(hanky);
 
-    // ================= THE HIGH COLLAR — closed, capped, no flesh ======
-    // the collar rises from the shoulders well past where the neck ends;
-    // its top is a dark CLOTH disc (the shadowed inside of the collar).
-    // No skin material anywhere above the shoulders.
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.092, 0.108, 0.19, 20), suitSh);
-    collar.position.set(0, 0.575, 0);
-    collar.castShadow = true;
-    this.torso.add(collar);
-    const collarLip = new THREE.Mesh(new THREE.TorusGeometry(0.093, 0.011, 8, 20), suit);
+    // ============ THE FLAT COLLAR RIM — no neck, no stump =============
+    // v3 verdict fix: the body ENDS at the shoulder line. What remains
+    // is only a collar rim LYING FLAT on the shoulders — a low flared
+    // ring (spans y 0.441..0.475, i.e. flush with the lathe's top at
+    // 0.472, never a cylinder rising above it) with a thin lip edge,
+    // and the opening closed by a dark cloth disc flush at the rim's
+    // top. From front, back and side the silhouette stops at the
+    // shoulders: no head, no neck, no elongated stump. No skin
+    // material anywhere above the shoulders.
+    const collarRim = new THREE.Mesh(new THREE.CylinderGeometry(0.108, 0.140, 0.034, 20), suitSh);
+    collarRim.position.set(0, 0.458, 0);
+    collarRim.castShadow = true;
+    this.torso.add(collarRim);
+    const collarLip = new THREE.Mesh(new THREE.TorusGeometry(0.104, 0.009, 8, 20), suit);
     collarLip.rotation.x = Math.PI / 2;
-    collarLip.position.set(0, 0.668, 0);
+    collarLip.position.set(0, 0.470, 0);
     this.torso.add(collarLip);
-    const cap = new THREE.Mesh(new THREE.CircleGeometry(0.090, 20),
+    const cap = new THREE.Mesh(new THREE.CircleGeometry(0.102, 20),
       new THREE.MeshStandardMaterial({ color: "#0e0f12", roughness: 1 }));
     cap.rotation.x = -Math.PI / 2;
-    cap.position.set(0, 0.662, 0);
+    cap.position.set(0, 0.469, 0);
     this.torso.add(cap);
-    // a ring of stiff white collar just inside the suit collar (shirt)
-    const shirtCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.088, 0.05, 18, 1, true), std(SHIRTW, 0.9));
-    shirtCollar.position.set(0, 0.545, 0);
-    this.torso.add(shirtCollar);
 
     // ================= arms: suit sleeves, pale hands ===================
     for (const arm of [this.armL, this.armR]) {
