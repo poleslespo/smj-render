@@ -490,8 +490,8 @@ const KEYS11: Key11[] = [
   S11(11, 1, hold11([0.9, 1.6, 9.0], [0, 1.2, 23], 46)),                  // L12b only the lantern floats down the corridor
   S11(12, 0, hold11([6, 2.2, -32], [0, 1.2, -16], 50)),                   // L13a wide yard: Satria follows, Hendrik at the steps
   S11(12, 1, hold11([3.0, 1.5, -19], [0, 1.2, -11], 46)),                 // L13b Satria at the steps' foot, looking up
-  S11(13, 0, hold11([3.4, 1.7, -18], [0, 1.1, -11.5], 46)),               // L14a up the steps
-  S11(13, 1, hold11([1.3, 1.6, -7.5], [0, 1.1, 2], 46)),                  // L14b corridor north
+  S11(13, 0, hold11([2.2, 1.9, -22.5], [0, 1.0, -12], 50)),               // L14a up the steps — v2 FIX: old [3.4,1.7,-18]/fov46 put Hendrik ~14° off-axis vs 13.4° half-FOV, ~60% out right at f1715; pulled back south + centred on the stair axis so he stays whole from the first tread, sign still in frame
+  S11(13, 1, hold11([0.3, 1.9, -7.9], [0, 1.1, 0], 54)),                  // L14b corridor north — v2 FIX: old [1.3,1.6,-7.5] had him ~13° off-axis at the cut (f1757, half out right); centred on the corridor axis at its south end + widened so he enters whole (camera stays INSIDE — the entrance doors are closed, an exterior shot sees only the door)
   S11(13, 2, hold11([-1.5, 1.6, 6.5], [0, 1.2, 3], 44)),                  // L14c stop at KELAS VIII
   S11(14, 0, hold11([1.3, 1.7, 15], [0, 1.2, 25], 46)),                   // L15a wide north end: he walks to the door
   S11(14, 1, hold11([0.9, 1.5, 20.8], [0, 1.3, 26], 44)),                 // L15b the LONG stop at the aula door
@@ -513,8 +513,8 @@ const KEYS11: Key11[] = [
   S11(22, 0, hold11([2.0, 1.7, -19.5], [0, 1.05, -15], 46)),              // L23a Satria exhales, turns to go in
   S11(22, 1, hold11([1.6, 1.65, -19.0], [0, 1.05, -15.5], 46)),            // L23b HOLD: frozen mid-turn, the hening
   S11(23, 0, hold11([1.05, 1.62, -17.9], [0.02, 1.18, -15.1], 46)),       // L24 S2 EXACT: the jumpscare frame
-  S11(24, 0, hold11([2.6, 1.4, -18.5], [0, 0.8, -14], 46)),               // L25a Satria seated, Hendrik walks past
-  S11(24, 1, hold11([4.0, 1.8, -20], [0, 1.2, -12], 48)),                 // L25b Hendrik climbs the steps; Satria small behind
+  S11(24, 0, hold11([5.0, 2.1, -26], [0, 0.8, -14], 52)),                // L25a Satria seated, Hendrik walks past — v2 FIX: old [2.6,1.4,-18.5]/fov46 had Satria 2.3 m from the lens, only his legs in the corner; pulled far back SE + widened so seated Satria (0,-16.2) AND Hendrik (0,-14.5..-12.5) are whole together
+  S11(24, 1, hold11([2.5, 2.0, -25], [0, 0.9, -13], 50)),                 // L25b Hendrik climbs the steps; Satria small behind — v2 FIX: old [4.0,1.8,-20]/fov48 cut Satria out entirely; pulled back + centred so seated Satria stays in frame with Hendrik on the stairs
   S11(25, 0, hold11([1.3, 1.7, 15], [0, 1.2, 25], 46)),                   // L26a wide north end: he walks to the door
   S11(25, 1, hold11([0.8, 1.5, 21], [0, 1.2, 26], 44)),                   // L26b the stop — the round thing rolls inside
   S11(26, 0, hold11([0.1, 2.42, -13.4], [-0.02, 2.12, -8.8], 44)),        // L27a S3 terrace PAGI: Darto tells it
