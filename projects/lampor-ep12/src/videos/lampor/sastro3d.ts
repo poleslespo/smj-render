@@ -151,11 +151,14 @@ export class SastroActor3D {
   private shoeL = new THREE.Group(); private shoeR = new THREE.Group();
   private belt: THREE.Mesh;
   private sarung: THREE.Mesh;
+  private lapDrape: THREE.Mesh;
 
   constructor() {
     const skin = std(SKIN, 0.8), skinSh = std("#b57e4c", 0.85);
     const batik = new THREE.MeshStandardMaterial({ map: batikTex(), roughness: 0.95 });
-    const sarungM = new THREE.MeshStandardMaterial({ map: sarungTex(), roughness: 0.95 });
+    // DoubleSide: the open sarung cone must never show a culled
+    // see-through wall (part of the v2 "torn sarong" read).
+    const sarungM = new THREE.MeshStandardMaterial({ map: sarungTex(), roughness: 0.95, side: THREE.DoubleSide });
     const hair = std(HAIR, 0.65);
 
     // ================= legs (posed per-frame by IK) ===================
@@ -178,7 +181,8 @@ export class SastroActor3D {
 
     // the SARUNG skirt: an open plaid cone hanging from the waist over
     // the thighs (child of the torso, so it follows his stoop; in the
-    // sit pose update() stretches it forward over his knees).
+    // sit pose update() bunches it around his hips and the separate
+    // LAP DRAPE covers the lap — see below).
     this.sarung = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.245, 0.54, 20, 1, true), sarungM);
     this.sarung.castShadow = true;
     this.sarung.position.set(0, -0.30, 0.01);
@@ -187,6 +191,52 @@ export class SastroActor3D {
     this.belt = new THREE.Mesh(new THREE.CylinderGeometry(0.186, 0.192, 0.07, 24), std("#1d2f26", 0.85));
     this.belt.castShadow = true;
     this.group.add(this.belt);
+
+    // ============ SIT LAP DRAPE (v3 fix — user verdict on preview v2:
+    // seated, the stretched cone + the two plaid thighs read as a TORN
+    // sarong: a cloth panel hanging between the legs with bare shins
+    // poking out on both sides. The drape is ONE continuous cloth sheet
+    // over the whole lap: tucked at the waist front, over both thighs
+    // and knees, hem hanging in front of the shin tops — the sarong
+    // reads as a single wrap at a glance. Built in "sit space" (origin
+    // at the hip point, +Z forward); update() parks it at waistY and
+    // shows it only in the sit pose. Bare shins below the hem are
+    // normal sarong wear and stay visible.
+    {
+      // profile down the lap: [z forward, y up] rel. the hip point,
+      // riding ~0.02-0.03 above the IK thigh surface (hip (0,0) ->
+      // knee (+0.10, 0.43), thigh radius ~0.06)
+      const prof: [number, number][] = [
+        [0.04, 0.09], [0.20, 0.125], [0.38, 0.18],
+        [0.48, 0.12], [0.53, -0.02], [0.51, -0.18],
+      ];
+      const curve = new THREE.CatmullRomCurve3(prof.map(([z, y]) => new THREE.Vector3(0, y, z)));
+      const WSEG = 12, PSEG = 22, HW = 0.27; // half width: spans both legs + margin
+      const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+      for (let j = 0; j <= PSEG; j++) {
+        const t = j / PSEG, p = curve.getPoint(t);
+        for (let i = 0; i <= WSEG; i++) {
+          const x = -HW + (i / WSEG) * HW * 2;
+          const k = Math.pow(Math.abs(x) / HW, 2);
+          // edges curl back around the legs and droop slightly, so the
+          // sheet wraps instead of reading as a flat board
+          pos.push(x, p.y - k * 0.05, p.z - k * 0.10);
+          uv.push((x + HW) / 1.4, t * 0.6);
+        }
+      }
+      for (let j = 0; j < PSEG; j++) for (let i = 0; i < WSEG; i++) {
+        const a = j * (WSEG + 1) + i, b = a + WSEG + 1;
+        idx.push(a, a + 1, b, a + 1, b + 1, b);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+      g.setIndex(idx); g.computeVertexNormals();
+      this.lapDrape = new THREE.Mesh(g, sarungM);
+      this.lapDrape.castShadow = true;
+      this.lapDrape.visible = false;
+      this.group.add(this.lapDrape);
+    }
 
     // ================= torso: batik shirt, untucked ==================
     // a thinner old man's lathe than the young men's, the shirt tail
@@ -450,9 +500,20 @@ export class SastroActor3D {
     this.group.position.set(s.x, s.y ?? 0, s.z);
     this.group.rotation.y = s.yaw;
     this.group.scale.setScalar(s.scale ?? 0.95);
-    // the sarung drapes forward over the knees when he sits
-    this.sarung.scale.set(1, 1, legs === "sit" ? 1.4 : 1);
-    this.sarung.position.z = legs === "sit" ? 0.07 : 0.01;
+    // sarung seated behaviour (v3): the cone no longer stretches
+    // forward (that z-stretch was half of the torn read) — it bunches
+    // a little wider and shorter around his hips on the bench, and the
+    // LAP DRAPE (above) does the lap covering as one whole cloth.
+    if (legs === "sit") {
+      this.sarung.scale.set(1.12, 0.78, 1.12);
+      this.sarung.position.set(0, -0.26, 0.01);
+      this.lapDrape.visible = true;
+      this.lapDrape.position.set(0, waistY, 0);
+    } else {
+      this.sarung.scale.set(1, 1, 1);
+      this.sarung.position.set(0, -0.30, 0.01);
+      this.lapDrape.visible = false;
+    }
 
     // ---- torso + head -----------------------------------------------------
     this.torso.position.y = waistY + breath;

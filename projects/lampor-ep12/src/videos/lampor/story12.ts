@@ -590,14 +590,39 @@ export const dofAt12 = (f: number): { cInf: number; focus: V3 } => {
   if (line === 23) return { cInf: 2.4, focus: [0.95, 1.66, -5.35] };
   if (line === 16 && sub === 0) return { cInf: 3, focus: [-0.2, 1.9, -24.2] };
   if (line === 4 && sub === 0) return { cInf: 4.2, focus: [-5.3, 1.35, -19.3] };
-  if (line === 30 && sub === 0) return { cInf: 10, focus: [7.1, 1.4, 4] };
   if (line === 19 && sub === 0) return { cInf: 3.4, focus: [0, 1.5, 4.2] };
   if (line === 32 && sub === 0) return { cInf: 5.5, focus: [0.5, 0.1, -4.95] };
+  // ---- v3 FOCUS REPAIR (user verdicts on preview v2, 3 Dec 20:06+):
+  // an analytic CoC sweep over all 66 sub-shots (lens formula
+  // cInf*|1 - focusDepth/depth|, x1.2 near) + frame checks found the
+  // SUBJECT soft in 10 more shots, not just L31. Root cause pattern:
+  // the focus POINT was picked by eyeballing z (e.g. z -19 "midway"
+  // along the road) while the lens uses the point's VIEW-AXIS DEPTH —
+  // off-axis points land metres deeper than intended, and the old
+  // L31a override focused on the HOUSE (cInf 10) with Galih 5.6 m in
+  // front of the plane (CoC 7.7 px = the blur the user screenshotted).
+  // Every fix below puts the focus point ON the subject or at a true
+  // depth-midpoint (point = cam + fwd x targetDepth), gentle cInf, so
+  // subject CoC <= ~2 px and the background stays readable.
+  if (line === 30 && sub === 0) return { cInf: 3, focus: [2.5, 1.4, 0.5] };   // L31a: ON Galih (was: the house, cInf 10)
+  if (line === 30 && sub === 1) return { cInf: 3.5, focus: [2.5, 1.4, 0.5] }; // L31b: ON Galih (was: default far look)
+  if (line === 1 && sub === 1) return { cInf: 3, focus: [0.7, 1.3, -25.6] };  // L02b wide: depth-mid of Galih's walk-in (was CoC 4.4)
+  if (line === 5 && sub === 0) return { cInf: 3.5, focus: [-1.6, 1.3, -25] }; // L06a: he walks TOWARD the lens, focus at his end-depth (was 3.5)
+  if (line === 12 && sub === 1) return { cInf: 3.5, focus: [0.2, 1.8, -48] }; // L13b: ON the closing procession (was 4.1)
+  if (line === 14 && sub === 1) return { cInf: 4.5, focus: [-0.9, 1.6, -28.2] }; // L15b wide: depth-mid Galih/keranda (was 2.3/1.2 uneven)
+  if (line === 15 && sub === 0) return { cInf: 4, focus: [-0.9, 1.7, -27.7] };   // L16a: depth-mid Galih + keranda (Galih was 4.3)
+  if (line === 17 && sub === 0) return { cInf: 4, focus: [-0.3, 1.7, -15.8] };   // L18a: depth-mid of the fly-past (was 3.9)
+  if (line === 19 && sub === 1) return { cInf: 4, focus: [0.3, 1.3, -12.2] };    // L20b: ON Galih closing in (was 2.6)
+  if (line === 25 && sub === 0) return { cInf: 4.5, focus: [-0.2, 1.2, -6.3] };  // L26a: depth-mid of the prone pair + bier (Sastro was 2.4)
   // Wides with Galih in the close foreground: the default (focus = far
   // look) turned him into a smear (first pass: p804/p1205/p1338). Pull
-  // the focus midway / onto him, S1 pattern.
-  if (line === 6 && sub === 0) return { cInf: 3, focus: [-0.5, 1.5, -19] };
-  if (line === 9 && sub === 0) return { cInf: 3.5, focus: [-0.6, 1.5, -22] };
+  // the focus midway / onto him, S1 pattern. NOTE (v3): "midway" means
+  // midway in VIEW-AXIS DEPTH — the first-pass points below were
+  // re-measured in the v3 sweep: L07a's z -19 point sat at depth
+  // 17.0 m with Galih at 7.5 m (CoC 4.5, the user's wide-shot blur);
+  // L10a's z -22 point sat at 12.0 m with Galih at 5.6 m (CoC 4.8).
+  if (line === 6 && sub === 0) return { cInf: 3, focus: [-0.9, 1.6, -25.5] };
+  if (line === 9 && sub === 0) return { cInf: 3.5, focus: [-1.2, 1.6, -26] };
   if (line === 10 && sub === 0) return { cInf: 3, focus: [-0.9, 1.3, -28.5] };
   return { cInf: 4.5, focus: c.look };
 };
