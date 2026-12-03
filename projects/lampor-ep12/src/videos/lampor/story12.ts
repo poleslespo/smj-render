@@ -426,14 +426,14 @@ export const stageAt12 = (f: number): EpStage12 => {
         // the drag itself happens IN THE CUT (no visible pop): sub1 he is
         // already prone, Sastro crouched over him pulling him flat
         st.galih = G(FALL.x, FALL.z, 0, "tiarap", { blink: 5 });
-        st.sastro = SA(1.3, -7.0, -0.81, "pull", { blink: 3 });
+        st.sastro = SA(-1.2, -7.0, 1.0, "pull", { blink: 3 }); // v2 (QC-v1 BLOCKER #1 + MAJOR #2): WEST of Galih — clear of both bearer lines (x -0.12/+1.12), and out of the L26b lens sightline to his head; yaw 1.0 faces him
       }
       st.boxAt = BOX_FALL;
       break;
     case 25: // L26: the heavy keranda passes slowly RIGHT ABOVE them
       st.lampor = lampLine(-4, -8.5, lu, 0.5, true);
       st.galih = G(FALL.x, FALL.z, 0, "tiarap", { blink: 5 });
-      st.sastro = SA(1.3, -7.0, -0.81, "pull", { blink: 3 });
+      st.sastro = SA(-1.2, -7.0, 1.0, "pull", { blink: 3 }); // v2 (QC-v1 #1/#2): same west post as L25b — Galih's head + hair stay readable while the keranda passes overhead
       st.boxAt = BOX_FALL;
       break;
     case 26: // L27: Sastro whispers — the lampor is a fetcher, South Sea to Merapi
@@ -510,7 +510,7 @@ const KEYS12: Key12[] = [
   S12(7, 1, hold12([0.5, 1.55, -26], [-0.9, 1.35, -28.5], 42)),          // L08b close: the skeptic's face
   S12(8, 0, hold12([3.2, 1.9, -24], [-0.9, 1.2, -28.5], 50)),            // L09a wide: waiting, phone lit
   S12(8, 1, hold12([-0.5, 1.6, -31.5], [-0.9, 1.35, -28.5], 44)),        // L09b from the south: his face + the phone
-  S12(9, 0, hold12([0, 2.2, -34], [0, 1.6, -8], 54)),                    // L10a down the road: windows going out one by one
+  S12(9, 0, hold12([0, 2.2, -34], [-4, 1.6, -8], 54)),                   // L10a down the road: windows going out one by one — v3 (QC-v1 #6): look shifted west 4 m, the moon clears the frame edge
   S12(9, 1, hold12([2.0, 2.0, -20], [-6.5, 1.5, -2], 54)),               // L10b the west row: near windows dark, far windows still lit, going out one by one — v2: old post framed one flat wall with one dark window, no contrast
   S12(10, 0, hold12([-3.0, 2.0, -33], [0, 1.3, -20], 52)),               // L11a the dark street, nobody peeking
   S12(10, 1, hold12([0.8, 1.6, -25.8], [-0.9, 1.3, -28.5], 44)),         // L11b close: alone in the dark
@@ -533,16 +533,16 @@ const KEYS12: Key12[] = [
   S12(18, 1, hold12([2.0, 1.9, -23], [0.1, 1.2, -19], 50)),              // L19b Galih closes in behind it — v2: old post left him 17° off-axis, only an orange sliver at the edge; aimed at his walk now
   S12(19, 0, hold12([5.5, 1.8, -2.5], [0, 1.4, 4], 54)),                // L20a the STOP: the bier hangs at Danu's door — v2: pulled back + widened; old post cut the outer bearers at both edges
   S12(19, 1, hold12([1.5, 1.6, -9.5], [0.3, 1.3, -13.4], 44)),           // L20b Galih stops far behind, watching
-  S12(20, 0, hold12([5.0, 1.8, -3.5], [-0.5, 1.3, 3], 52)),             // L21a it moves again — LOW and heavy — v2: pulled back + aimed west; old post cut the keranda's left end and the left bearer
+  S12(20, 0, hold12([6.5, 2.2, -6.0], [-0.5, 1.3, 2.5], 56)),            // L21a it moves again — LOW and heavy — v3 (QC-v1 #3): pulled back south + widened to 56, the keranda + both bearer pairs stay whole through the mid-line
   S12(20, 1, hold12([3.5, 1.9, -15], [0.3, 1.3, -10.5], 46)),           // L21b Galih still follows, torch on — v2: pulled back to 5.5 m; old post sat 2.3 m off his side and the walk pose read as a contortion
   S12(21, 0, hold12([-0.5, 1.7, -22.0], [-5.0, 1.4, -19.8], 46)),           // L22a Sastro shouts from the pos ronda — v2: camera shifted east for his profile; he faces Galih now
   S12(21, 1, hold12([2.5, 1.7, -10.5], [0.3, 1.3, -7.5], 44)),           // L22b Galih stops, looks back south — face to camera
-  S12(22, 0, hold12([-2.0, 1.5, -9.8], [0.5, 1.7, -4.5], 50)),           // L23a he looks UP at the keranda above — v2: look east + wider, the far bearer was cut at the right edge
-  S12(22, 1, hold12([-1.7, 1.45, -9.2], [0.55, 1.6, -4.8], 50)),         // L23b HOLD: frozen mid-look, the hening — v2: same reframe
+  S12(22, 0, hold12([2.5, 1.6, -4.0], [0.3, 1.2, -6.05], 50)),           // L23a he looks UP at the keranda above — v3 (QC-v1 #4): front 3/4 from the north-east, so the look-up reads on his face; the procession sits behind the lens
+  S12(22, 1, hold12([-2.0, 1.6, -4.0], [0.3, 1.2, -6.05], 50)),          // L23b HOLD: frozen mid-look, the hening — v3 (QC-v1 #4): front 3/4 from the north-west, same side as the L24 jumpscare post, so the bearer simply appears in the held frame; sway stays 0
   S12(23, 0, hold12([-2.8, 1.45, -4.6], [0.62, 1.42, -5.7], 47)),        // L24 S2 EXACT: the jumpscare frame
-  S12(24, 0, hold12([1.5, 1.8, -3.5], [-0.3, 0.9, -9], 50)),             // L25a fallen Galih, Sastro runs in from the south
-  S12(24, 1, hold12([5.4, 1.9, -0.2], [-0.2, 0.5, -5.8], 56)),           // L25b Sastro drags him prone — v3: the suggested look [-0.2, 0.5, -5.8] alone pushes Sastro ~25 deg off-axis (out of frame right), so the camera ALSO pulls back east + widens to 56: Galih's head -5 deg, Sastro +14 deg, both whole. (v3.1 tried a south-east post: Sastro's back eclipsed Galih's head+torso — reverted.) One bearer still crosses Galih's mid-body as the procession passes over him; head, torso and legs all stay readable either side of it.
-  S12(25, 0, hold12([0, 0.9, -11.5], [0.8, 1.5, -5], 52)),              // L26a low from the south: the bier comes over them — v2: look east + wider; Sastro sat 16° off-axis, cut at the edge
+  S12(24, 0, hold12([3.5, 2.0, -2.0], [0.0, 0.7, -6.5], 50)),            // L25a fallen Galih, Sastro runs in from the south — v2 (QC-v1 #9): pulled east + up, the near-east bearer's robe no longer fills the foreground and Galih's head clears the frame edge; Sastro's run-in stays in frame
+  S12(24, 1, hold12([0.3, 1.7, -13.0], [0.0, 0.5, -6.0], 54)),           // L25b Sastro drags him prone — v4 (QC-v1 BLOCKER #1): SOUTH on-axis post, Sastro now WEST of Galih — no bearer line crosses his body (projection overlap 0 at f3197/3215/3245); the bier sits end-on directly above him, Sastro at the right. (v3.1's south-east post failed because Sastro was EAST, between lens and Galih; this post is due south with Sastro west.)
+  S12(25, 0, hold12([0, 0.9, -11.5], [-0.2, 1.5, -5], 56)),              // L26a low from the south: the bier comes over them — v3 (QC-v1 #2): look shifted west + widened to 56 so Sastro (now WEST of Galih) stays in frame right; the bier still comes over them
   S12(25, 1, hold12([5.5, 1.6, -13.5], [0.6, 0.7, -6.3], 52)),          // L26b side low: the heavy keranda passes overhead — v3: moved SOUTH off the keranda's z-axis (the old post sat on it, so the 4.9 m bier filled the frame top and hid Galih); from the south-east diagonal the bier reads end-on, -7..+12 deg, and the prone Galih + Sastro sit near centre
   S12(26, 0, hold12([-0.6, 1.7, -24.5], [-3.4, 1.3, -20.2], 46)),        // L27a two-shot: the whisper begins — v2: pulled back + aimed between them; old post cut Galih's left half at the frame edge
   S12(26, 1, hold12([-2.0, 1.55, -20.0], [-4.2, 1.25, -20.8], 42)),      // L27b close: Sastro whispers
@@ -557,7 +557,7 @@ const KEYS12: Key12[] = [
   S12(31, 0, hold12([-0.5, 1.8, -26], [-3.5, 1.0, -20], 52)),            // L32a wide: prone Galih, Sastro watching from the bale
   S12(31, 1, hold12([2.5, 1.4, -16.5], [-2.8, 0.35, -21.0], 52)),        // L32b low: the new habit, face down — v3: pulled back north-east + look nudged north so the prone head (-7 deg) clears the left edge with margin; feet +3 deg, box +1 deg
   S12(32, 0, hold12([2.0, 1.0, -11.5], [1.0, 0.6, -5.0], 56)),           // L33a low on the dirt: the gouges, torch raking them — v3.1: swung SOUTH so the torch cone (a 1.5 m throw, foreshortened to a glow from the south-east) reads side-on; head -7 deg, gouges +4 deg
-  S12(32, 1, hold12([3.0, 1.6, -2.6], [1.0, 0.5, -5.6], 46)),            // L33b wider: Galih + the marks where he fell
+  S12(32, 1, hold12([4.0, 1.9, -1.2], [1.2, 0.5, -5.6], 50)),            // L33b wider: Galih + the marks where he fell — v2 (QC-v1 #7): pulled back + widened to 50, Galih stays whole to the last frame; gouges still in frame
 ];
 
 /** THE sanctioned camera exception (user's clarified zoom rule, 1 Dec):

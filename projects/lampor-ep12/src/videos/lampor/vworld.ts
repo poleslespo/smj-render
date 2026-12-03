@@ -86,6 +86,8 @@ const merapiTex = () => ctex("lpMerapi", 1024, 256, (g) => {
 export class VillageWorld {
   root = new THREE.Group();
   private hemi: THREE.HemisphereLight; private key: THREE.DirectionalLight;
+  private moon: THREE.Mesh; private moonGlow: THREE.Mesh;
+  private stars: THREE.Points;
   private fog = new THREE.Fog("#0a101d", 14, 78);
   private cone: THREE.Mesh; private poolDoor: THREE.Mesh;
   private posLamp = new THREE.PointLight("#ffb45e", 2.6, 5.5, 1.8);
@@ -117,7 +119,7 @@ export class VillageWorld {
     // ---- materials ----
     const dirtM = lam("lpDirtM", () => ({ map: dirtTex() }));
     const grassM = lam("lpGrassM", () => ({ map: grassTex() }));
-    const concM = lam("lpConcM", () => ({ color: "#8f8a80" }));
+    const concM = lam("lpConcM", () => ({ color: "#5d564c" })); // v2 (QC-v1 #8): darkened — the bale step read as a flat white box in the L22a/L32b foreground; concM is used only by the step (line 248)
     const woodM = lam("lpWoodM", () => ({ color: "#7a5a38" }));
     const woodDarkM = lam("lpWoodDarkM", () => ({ color: "#54402a" }));
     const bambooM = lam("lpBambooM", () => ({ color: "#a8895a" }));
@@ -330,13 +332,14 @@ export class VillageWorld {
     const ridge = new THREE.Mesh(new THREE.PlaneGeometry(230, 10),
       new THREE.MeshBasicMaterial({ color: new THREE.Color(0.02, 0.03, 0.06), fog: false, side: THREE.DoubleSide }));
     ridge.position.set(-10, 3, 88); addCard(ridge);
-    // the moon: glow + core, high in the north-east sky
-    const moonGlow = new THREE.Mesh(new THREE.PlaneGeometry(15, 15),
+    // the moon: glow + core, high in the north-east sky — stored as fields
+    // so update() can hide them under the PAGI rig (QC-v1 #5)
+    this.moonGlow = new THREE.Mesh(new THREE.PlaneGeometry(15, 15),
       new THREE.MeshBasicMaterial({ map: glowTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(0.30, 0.34, 0.42), fog: false, side: THREE.DoubleSide }));
-    moonGlow.position.set(36, 33, 95); addCard(moonGlow);
-    const moon = new THREE.Mesh(new THREE.CircleGeometry(1.7, 24),
+    this.moonGlow.position.set(36, 33, 95); addCard(this.moonGlow);
+    this.moon = new THREE.Mesh(new THREE.CircleGeometry(1.7, 24),
       new THREE.MeshBasicMaterial({ color: new THREE.Color(1.35, 1.38, 1.45), fog: false, side: THREE.DoubleSide }));
-    moon.position.set(36, 33, 95); addCard(moon);
+    this.moon.position.set(36, 33, 95); addCard(this.moon);
     // stars: a quiet dome of points (the sky is deep blue, not black)
     {
       const n = 340, pos = new Float32Array(n * 3);
@@ -352,6 +355,7 @@ export class VillageWorld {
       g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
       const pts = new THREE.Points(g, new THREE.PointsMaterial({ color: new THREE.Color(0.55, 0.65, 0.85), size: 0.55, fog: false, transparent: true, opacity: 0.75 }));
       pts.layers.set(NOINK); pts.frustumCulled = false;
+      this.stars = pts;
       R.add(pts);
     }
   }
@@ -419,6 +423,13 @@ export class VillageWorld {
     const sc = this.key.shadow.camera;
     sc.left = -34; sc.right = 34; sc.top = 40; sc.bottom = -40; sc.near = 1; sc.far = 120; sc.updateProjectionMatrix();
     this.key.shadow.bias = -0.0004; this.key.shadow.normalBias = 0.03;
+    // the moon (and its glow) belong to the night sky only — under PAGI
+    // the morning frame showed a moon in a daylight sky (QC-v1 #5)
+    this.moon.visible = this.rig === "MALAM";
+    this.moonGlow.visible = this.rig === "MALAM";
+    // stars too (same gate as the moon — QC-v2 note: faint stars showed
+    // in the PAGI sky, same defect class as the moon in QC-v1 #5)
+    this.stars.visible = this.rig === "MALAM";
     // window states: lit cards + pools only where the lamp still burns
     // (in PAGI every card is off — daylight does the work)
     for (let i = 0; i < this.winCards.length; i++) {
