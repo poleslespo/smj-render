@@ -596,7 +596,9 @@ const P4 = (): Key13["s"] => hold13([-1.2, 1.55, -19.2], [-3.0, 1.35, -22.2], 42
 
 const KEYS13: Key13[] = [
   S13(0, 0, hold13([0.5, 2.6, 10], [0.5, 1.8, 40], 54)),                 // L01a wide savanna: the market is heard, nothing is seen
-  S13(0, 1, hold13([-6, 2.0, 14], [2, 1.5, 45], 56)),                    // L01b wider from the west, Lawu ahead
+  S13(0, 1, hold13([-2, 2.0, 10], [2, 1.5, 45], 56)),                    // L01b wider from the west, Lawu ahead — QC v2: camera at (-6,14) sat
+  // 0.5 m from trail pine (-5.5,14), whose canopy covered the top 40% of the
+  // frame for the whole shot; moved east/south clear of it, same wide look
   S13(1, 0, hold13([7, 2.4, 20], [-2, 1.6, 42], 54)),                    // L02a from the east: the savanna is empty — QC v1: camera at z 12 sat
   // directly behind trail pine (6,16), which filled the whole frame; moved
   // 8 m north past it (same look) so the frame is open savanna + mountains
