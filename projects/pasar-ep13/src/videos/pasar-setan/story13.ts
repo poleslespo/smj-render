@@ -597,7 +597,9 @@ const P4 = (): Key13["s"] => hold13([-1.2, 1.55, -19.2], [-3.0, 1.35, -22.2], 42
 const KEYS13: Key13[] = [
   S13(0, 0, hold13([0.5, 2.6, 10], [0.5, 1.8, 40], 54)),                 // L01a wide savanna: the market is heard, nothing is seen
   S13(0, 1, hold13([-6, 2.0, 14], [2, 1.5, 45], 56)),                    // L01b wider from the west, Lawu ahead
-  S13(1, 0, hold13([7, 2.4, 12], [-2, 1.6, 42], 54)),                    // L02a from the east: the savanna is empty
+  S13(1, 0, hold13([7, 2.4, 20], [-2, 1.6, 42], 54)),                    // L02a from the east: the savanna is empty — QC v1: camera at z 12 sat
+  // directly behind trail pine (6,16), which filled the whole frame; moved
+  // 8 m north past it (same look) so the frame is open savanna + mountains
   S13(1, 1, hold13([0, 1.2, 16], [0.5, 1.2, 30], 50)),                   // L02b low across the grass: stones, no sellers
   S13(2, 0, P1()),                                                        // L03a dialogue side: "rombongan kalian bertiga saja?"
   S13(2, 1, P2()),                                                        // L03b Wiryo close, asking
@@ -613,7 +615,11 @@ const KEYS13: Key13[] = [
   S13(7, 1, P3()),                                                        // L08b Laras uneasy beside him
   S13(8, 0, hold13([0.5, 1.8, 2], [0.2, 1.3, -10], 50)),                 // L09a the three climb toward the lens, up the trail
   S13(8, 1, hold13([1.5, 1.9, -18], [0, 1.3, -6], 50)),                  // L09b from behind: the gapura frames them
-  S13(9, 0, hold13([4.5, 1.7, -2], [0, 1.3, 2], 48)),                    // L10a side profile east: Bimo records, walking north
+  S13(9, 0, hold13([7, 1.7, -1.5], [0, 1.3, -1.5], 54)),                   // L10a side profile east: Bimo records, walking north — QC v1: the first
+  // east camera (4.5,-2) sat behind trail pine (3,1); a west-side try missed
+  // Bimo because he is at z -4..+1 in L10 (not z -8 as first assumed). East
+  // side at his TRUE mid-shot latitude (z -1.5), due west: Bimo centre-frame,
+  // in frame most of the shot; pine (3,1) only grazes the right edge
   S13(9, 1, hold13([2.5, 1.6, 6], [0.2, 1.35, 0], 44)),                  // L10b front 3/4: phone up, proving it isn't there
   S13(10, 0, hold13([2.2, 2.7, 3.5], [0.2, 2.0, 34], 52)),               // L11a S1 EXACT: the wide arrival at Pos Lima
   S13(10, 1, hold13([-3.5, 1.9, 12], [0.3, 1.4, 21], 50)),               // L11b closer: they reach the market point
@@ -660,7 +666,9 @@ const KEYS13: Key13[] = [
   S13(31, 0, hold13([2.6, 1.6, 18.2], [0.0, 1.35, 22.0], 44)),           // L32a he hears the voice again
   S13(31, 1, hold13([-2.4, 1.6, 18.4], [0.0, 1.35, 22.0], 44)),          // L32b he answers: coin thrown toward the voice
   S13(32, 0, hold13([-0.45, 1.55, 18.3], [0.22, 1.32, 22.4], 55)),        // L33a S5 EXACT: the photo itself — four people
-  S13(32, 1, hold13([3.6, 1.5, 20.6], [1.15, 1.4, 23.2], 42)),          // L33b closer on the fourth figure: hand raised, offering — from the south-east so the raised hand (1.54 m, east of Laras's shoulder line) clears her
+  S13(32, 1, hold13([3.6, 1.5, 20.6], [1.0, 1.45, 22.9], 48)),          // L33b closer on the fourth figure: hand raised, offering — QC v1: at fov 42
+  // the raised hand (1.54 m) sat half-cut at the frame's right edge; fov 48 +
+  // look shifted toward the hand puts hand + face + Laras all inside the frame
 ];
 
 /** THE sanctioned camera exception (user's clarified zoom rule, 1 Dec):
