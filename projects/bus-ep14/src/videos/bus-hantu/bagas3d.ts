@@ -27,7 +27,7 @@ import { lidAt14 } from "./cast14";
 import { ctex } from "../layang/paint";
 
 export type BagasPose =
-  | "stand" | "walk" | "laugh" | "duduk" | "phone" | "phonestand"
+  | "stand" | "walk" | "run" | "laugh" | "duduk" | "phone" | "phonestand"
   | "bicara" | "ticket" | "berdiri" | "frozen" | "periksa";
 export type BagasState = {
   x: number; z: number; y?: number; yaw: number; pose: BagasPose;
@@ -434,6 +434,7 @@ export class BagasActor3D {
     let hL = new THREE.Vector3(-0.245, -0.40, 0.03);
     let hR = new THREE.Vector3(0.245, -0.40, 0.03);
     let legs: "stand" | "walk" | "duduk" = "stand";
+    let gaitK = 1; // run pose scales the walk gait (stride + lift)
     const cyc = ph * Math.PI * 2;
 
     switch (s.pose) {
@@ -453,6 +454,16 @@ export class BagasActor3D {
         headPitch = 0.04;
         hL.set(-0.245, -0.40, Math.sin(cyc) * 0.13);
         hR.set(0.25, -0.37, -Math.sin(cyc) * 0.09);
+        break;
+      }
+      case "run": { // L25b/L26a (v3 repair): the flight from the ghost bus —
+        // same walk gait at 1.55x amplitude/cadence feel, hard forward
+        // lean, arms pumping: reads as running, not walking.
+        legs = "walk"; gaitK = 1.55;
+        waistY = 0.90 - Math.abs(Math.sin(cyc)) * 0.022;
+        lean = 0.17; headPitch = 0.10;
+        hL.set(-0.25, -0.34, Math.sin(cyc) * 0.24);
+        hR.set(0.25, -0.33, -Math.sin(cyc) * 0.24);
         break;
       }
       case "duduk": { // seated in the bus: upright, hands on his thighs,
@@ -554,7 +565,7 @@ export class BagasActor3D {
     const shR = new THREE.Vector3(0.185, 0.40, 0.01);
     this.poseArm(this.armL, shL, hL);
     this.poseArm(this.armR, shR, hR);
-    this.phoneG.visible = s.pose === "phone" || s.pose === "phonestand" || s.pose === "duduk" || s.pose === "walk";
+    this.phoneG.visible = s.pose === "phone" || s.pose === "phonestand" || s.pose === "duduk" || s.pose === "walk" || s.pose === "run";
     this.ticketG.visible = s.pose === "ticket" || s.pose === "periksa";
 
     // ---- legs: two-bone IK to explicit foot targets (bimo pattern) --
@@ -578,13 +589,13 @@ export class BagasActor3D {
       shoeG.rotation.x = planted ? 0 : -A2 * 0.65;
     };
     if (legs === "walk") {
-      const stride = 0.24;
+      const stride = 0.24 * gaitK;
       for (const [thigh, shin, shoeG, sx, off] of [
         [this.thighL, this.shinL, this.shoeL, -1, Math.PI],
         [this.thighR, this.shinR, this.shoeR, 1, 0],
       ] as const) {
         const c = cyc + off;
-        const lift = 0.09 * Math.max(0, Math.cos(c));
+        const lift = 0.09 * gaitK * Math.max(0, Math.cos(c));
         poseLegIK(thigh, shin, shoeG, sx * 0.092, sx * 0.099, ANK + lift, stride * Math.sin(c), lift <= 0.001);
       }
     } else if (legs === "duduk") {

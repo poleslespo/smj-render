@@ -191,10 +191,10 @@ export const JUMPSCARE14 = STILLS14[2];
 // ~30 m north of the roadside halte, so L07 (halte) → L08 (bus door)
 // is a hard cut, not a continuous arrival; L26's "bus lenyap" is a cut
 // from the apron (bus present) to the terminal (no bus in frame) —
-// the bus itself never moves. L21's "eyes in the mirror": the mirror
-// is a flat card, not a reflector — the shot frames mirror + driver's
-// head together and the narration carries the beat; QC eye-checks
-// whether it reads or needs a reframe.
+// the bus itself never moves. L21's "eyes in the mirror": v2's flat
+// card could not show a reflection; v3 renders a LIVE reflection
+// into the mirror (bworld mirrorRT) and both L21 cameras frame the
+// mirror itself — QC eye-checks the reflection reads.
 import { LB, LE, TOTAL } from "./timing14";
 
 export type V3 = [number, number, number];
@@ -254,6 +254,13 @@ const walkTo = (ax: number, az: number, bx: number, bz: number, u: number, y = 0
   const x = lerp(ax, bx, u), z = lerp(az, bz, u);
   const dist = Math.hypot(bx - ax, bz - az);
   return { x, z, y, yaw: Math.atan2(bx - ax, bz - az), phase: (dist * u / 1.05) % 1 };
+};
+/** runTo: walkTo's running twin (v3, defect 5) — longer cycle
+ *  (1.5 m), paired with the bagas3d "run" pose's wider gait. */
+const runTo = (ax: number, az: number, bx: number, bz: number, u: number, y = 0) => {
+  const x = lerp(ax, bx, u), z = lerp(az, bz, u);
+  const dist = Math.hypot(bx - ax, bz - az);
+  return { x, z, y, yaw: Math.atan2(bx - ax, bz - az), phase: (dist * u / 1.5) % 1 };
 };
 
 // ---------------- stage state ----------------
@@ -355,20 +362,37 @@ export const stageAt14 = (f: number): EpStage14 => {
       break;
     case 7: { // L08: the old bus stops; the kenek calls "Surabaya, Surabaya"
       if (sub === 0) { // wide: bus + kenek at the door, Bagas approaching
-        const w = walkTo(-5.5, 25.6, -2.6, 25.65, u);
+        // (v3: the walk ends a half-metre shorter — at u→1 he hugged
+        // the frame edge; L08b's close post picks him up at the door)
+        const w = walkTo(-5.5, 25.6, -3.0, 25.62, u);
         st.bagas = BG(w.x, w.z, w.yaw, "walk", { phase: w.phase, headYaw: 0.15, blink: 5 });
-        st.kenek = KN(-1.7, 25.6, -1.57, "panggil");
+        st.kenek = KN(-1.55, 24.55, -1.57, "panggil"); // v3: clear of the door steps (he stood ON step B — feet buried in it)
       } else { // kenek close, calling — Bagas almost at the door
         st.bagas = BG(-2.4, 25.65, 1.57, "stand", { headYaw: -0.2, blink: 5 });
-        st.kenek = KN(-1.7, 25.6, -1.57, "panggil");
+        st.kenek = KN(-1.55, 24.55, -1.57, "panggil");
       }
       break;
     }
-    case 8: { // L09: Bagas boards laughing — steps up, then seated
+    case 8: { // L09: Bagas boards laughing — steps up THROUGH the open
+      // door (v3 repair: v2 walked him through the solid wall beside
+      // it — the door is a real opening now, with real steps), seated
       if (sub === 0) {
-        const w = walkTo(-2.4, 25.65, -0.9, 27.2, u, 0);
-        st.bagas = BG(w.x, w.z, w.yaw, "walk", { phase: w.phase, headYaw: 0.2, blink: 5 });
-        st.kenek = KN(-1.7, 25.6, -1.57, "berdiri");
+        let b: BagasState;
+        if (u < 0.38) { // apron approach to the step base
+          const w = walkTo(-2.4, 25.65, -1.95, 25.60, u / 0.38);
+          b = BG(w.x, w.z, w.yaw, "walk", { phase: w.phase, headYaw: 0.2, blink: 5 });
+        } else if (u < 0.72) { // up step B (top 0.14), then step A (top 0.36)
+          const k = (u - 0.38) / 0.34;
+          const y = k < 0.5 ? lerp(0, 0.14, k * 2) : lerp(0.14, 0.36, k * 2 - 1);
+          b = BG(lerp(-1.95, -1.38, k), lerp(25.60, 25.65, k), 1.45, "walk",
+            { y, phase: (k * 0.9) % 1, headYaw: 0.2, blink: 5 });
+        } else { // through the doorway, up onto the cabin floor
+          const k = (u - 0.72) / 0.28;
+          b = BG(lerp(-1.38, -0.78, k), lerp(25.65, 25.95, k), 1.11, "walk",
+            { y: lerp(0.36, CABIN, smooth(k)), phase: (0.9 + k * 0.5) % 1, headYaw: 0.2, blink: 5 });
+        }
+        st.bagas = b;
+        st.kenek = KN(-1.78, 24.82, -1.57, "berdiri"); // stepped aside to the front corner, clear of the doorway
         st.sopir = SP(SOPIR_SEAT.x, SOPIR_SEAT.z, Math.PI, "drive", { y: CABIN });
       } else {
         const g = ghostCabin();
@@ -423,7 +447,11 @@ export const stageAt14 = (f: number): EpStage14 => {
       const g = ghostCabin();
       Object.assign(st, g);
       st.bagas = BG(BAGAS_SEAT.x, BAGAS_SEAT.z, Math.PI, "ticket", { y: CABIN, headYaw: 0.3, blink: 5 });
-      st.kenek = KN(0.02, 30.15, -1.85, "tarik", { y: CABIN });
+      // v3 repair (defect 2): a half-step forward-right vs the S2
+      // post — from the L17b close camera his body filled half the
+      // frame and cut across the ticket; he now stands clear of the
+      // C_TICKET sightline (L17a's high post still reads the pair).
+      st.kenek = KN(0.16, 29.95, -1.85, "tarik", { y: CABIN });
       break;
     }
     case 17: { // L18: the neighbour's chest does not move — not breathing
@@ -450,9 +478,9 @@ export const stageAt14 = (f: number): EpStage14 => {
       break;
     }
     case 20: { // L21: only the driver keeps facing the road — but in the
-      // mirror his eyes watch Bagas (mirror card is flat, not a
-      // reflector: frame mirror + driver's head together, narration
-      // carries the beat — see planner header note)
+      // mirror his eyes watch Bagas (v3 repair, defect 4: the mirror
+      // is now a LIVE reflection — see bworld — and both L21 cameras
+      // frame mirror + driver + the road through the real glass)
       const g = ghostCabin();
       Object.assign(st, g);
       st.bagas = BG(BAGAS_SEAT.x, BAGAS_SEAT.z, Math.PI, "berdiri", { y: CABIN, headYaw: 0.15, blink: 5 });
@@ -495,14 +523,49 @@ export const stageAt14 = (f: number): EpStage14 => {
         const g = ghostCabin();
         Object.assign(st, g);
         st.bagas = BG(BAGAS_SEAT.x, BAGAS_SEAT.z, Math.PI, "berdiri", { y: CABIN, headYaw: -0.3, blink: 5 });
-      } else { // PAGI apron: Bagas steps off the bus at Purabaya
-        st.bagas = BG(-1.9, 25.6, -1.57, "walk", { phase: u * 0.5, headYaw: 0.3, blink: 5 });
+      } else { // v3 repair (defect 5): the flight STARTS inside the
+        // cabin — Bagas RUNS the aisle from row 3 to the open door
+        // (v2 teleported him straight onto the apron, already off
+        // the bus; the standing rule: animate the full motion).
+        // The run threads the AISLE CENTRE (x −0.06): the seat lanes
+        // (x −0.40) would drive his legs through the seat backs.
+        const g = ghostCabin();
+        Object.assign(st, g);
+        if (u < 0.14) { // step out of his seat into the aisle
+          const k = u / 0.14;
+          st.bagas = BG(lerp(BAGAS_SEAT.x, -0.06, k), lerp(BAGAS_SEAT.z, 29.85, k), Math.PI, "run",
+            { y: CABIN, phase: (k * 0.5) % 1, headYaw: 0.1, blink: 5 });
+        } else if (u < 0.70) { // the run down the aisle, past the silent rows
+          const r = runTo(-0.06, 29.85, -0.06, 26.95, (u - 0.14) / 0.56, CABIN);
+          st.bagas = BG(r.x, r.z, r.yaw, "run", { y: CABIN, phase: (0.5 + r.phase) % 1, headYaw: 0.1, blink: 5 });
+        } else { // veer left onto the doorway threshold
+          const k = (u - 0.70) / 0.30;
+          st.bagas = BG(lerp(-0.06, -1.02, k), lerp(26.95, 25.85, k), lerp(Math.PI, Math.PI * 1.5, k), "run",
+            { y: CABIN, phase: (0.47 + k * 0.8) % 1, headYaw: 0.1, blink: 5 });
+        }
       }
       break;
     }
     case 25: { // L26: he leaps down; the bus rolls off soundlessly, then is gone
-      if (sub === 0) { // apron: Bagas turns back — the bus is still there
-        st.bagas = BG(-2.6, 25.6, 1.57, "stand", { headYaw: -0.4, blink: 5 });
+      if (sub === 0) { // v3 repair (defect 5): the exit CONTINUES across
+        // the cut — down the two door steps, a short run clear of the
+        // bus, then the turn back (v2: he was simply standing there).
+        if (u < 0.30) { // threshold → step A (0.55 → 0.36)
+          const k = u / 0.30;
+          st.bagas = BG(lerp(-1.02, -1.40, k), lerp(25.85, 25.65, k), -2.05, "walk",
+            { y: lerp(CABIN, 0.36, smooth(k)), phase: (k * 0.45) % 1, headYaw: 0.2, blink: 5 });
+        } else if (u < 0.50) { // step A → step B → the ground
+          const k = (u - 0.30) / 0.20;
+          const y = k < 0.5 ? lerp(0.36, 0.14, k * 2) : lerp(0.14, 0, (k - 0.5) * 2);
+          st.bagas = BG(lerp(-1.40, -1.95, k), 25.60, -1.65, "walk",
+            { y, phase: (0.45 + k * 0.5) % 1, headYaw: 0.2, blink: 5 });
+        } else if (u < 0.82) { // a few running steps clear of the bus
+          const r = runTo(-1.95, 25.60, -3.05, 24.70, (u - 0.50) / 0.32);
+          st.bagas = BG(r.x, r.z, r.yaw, "run", { phase: r.phase, headYaw: 0.1, blink: 5 });
+        } else { // stops and turns back at the bus
+          const k = (u - 0.82) / 0.18;
+          st.bagas = BG(-3.05, 24.70, lerp(-2.26, 1.15, smooth(k)), "stand", { headYaw: -0.4, blink: 5 });
+        }
       } else { // terminal PAGI: Bagas walks in — no bus anywhere (the cut IS the vanishing)
         const w = walkTo(1.5, -38.5, 4.5, -41.5, u);
         st.bagas = BG(w.x, w.z, w.yaw, "walk", { phase: w.phase, headYaw: 0.3, blink: 5 });
@@ -576,8 +639,8 @@ const T_BOARD = (): Key14["s"] => hold14([10.5, 1.6, -38.0], [7.5, 1.3, -43.5], 
 const R_HALTE = (): Key14["s"] => hold14([5.5, 1.8, -9.5], [2.2, 1.3, -13.0], 48);
 const R_ROAD = (): Key14["s"] => hold14([-3.0, 1.7, -9.0], [2.5, 1.4, -14.0], 52);
 // bus exterior
-const B_DOOR = (): Key14["s"] => hold14([-3.4, 1.7, 23.2], [-1.2, 1.3, 25.6], 46); // door + kenek calling
-const B_WIDE = (): Key14["s"] => hold14([-6.0, 2.2, 18.0], [0.0, 1.5, 29.0], 52);  // whole ghost bus, dusk
+const B_DOOR = (): Key14["s"] => hold14([-3.95, 1.8, 22.4], [-1.25, 1.3, 25.7], 47); // door + kenek calling (v3: pulled back/west so the boarding reads whole — v2's post cropped Bagas at the frame edge and hid him behind the kenek)
+const B_WIDE = (): Key14["s"] => hold14([-7.6, 2.5, 15.8], [-0.3, 1.35, 27.5], 55);  // the ghost bus at dusk (v3: reframed — v2 cropped the walking Bagas at the right frame edge)
 const B_APRON = (): Key14["s"] => hold14([-4.5, 1.8, 21.5], [-1.5, 1.2, 25.8], 48); // PAGI apron, Bagas stepping off
 // cabin (all inside the x ±1.25 shell — the seat backs top out at
 // y 1.79, so an along-z sightline is BLOCKED by every intervening
@@ -591,9 +654,10 @@ const C_JUMP = (): Key14["s"] => hold14([0.0, 2.6, 28.8], [-0.65, 1.4, 30.6], 52
 const C_REAR = (): Key14["s"] => hold14([0.0, 1.7, 33.8], [-0.2, 1.3, 29.5], 50); // rear aisle, threading the gap
 const C_FRONT = (): Key14["s"] => hold14([0.0, 1.7, 27.0], [-0.2, 1.3, 31.0], 50); // front aisle, threading the gap
 const C_WINDOW = (): Key14["s"] => hold14([0.0, 2.6, 28.4], [-1.25, 1.5, 30.6], 50); // high front-aisle post, looking at the window (5 Des QC v1: any aisle-level post puts Sebelah's hood 1 m from the lens — a white blob; from the high post she is a silhouette against the dark window)
-const C_DRIVER = (): Key14["s"] => hold14([0.35, 1.85, 28.0], [-0.5, 1.5, 25.0], 44); // driver + dash
-const C_MIRROR = (): Key14["s"] => hold14([0.45, 1.8, 25.0], [-0.62, 1.85, 26.3], 44); // driver close, from the front-side above the dash: his face glancing toward the mirror (5 Des QC v2: any rear post hides his head behind his own tall seat back; the mirror card is flat and cannot show eyes, so the GLANCE is the visual — narration carries "di spion")
+const C_DRIVER = (): Key14["s"] => hold14([1.05, 2.0, 28.6], [-0.45, 1.62, 25.9], 50); // driver rear-3/4 from the right aisle, facing the road; mirror at the frame's top edge (v3 — v2 cropped him beside a dead dash; the pair can't share a centred portrait frame, so he takes this one and the mirror takes L21a)
+const C_MIRROR = (): Key14["s"] => hold14([0.28, 1.84, 26.35], [0.0, 2.10, 24.72], 33); // v3 repair (defect 4): ON the mirror, close — the live reflection (angled at Bagas, as the driver aims it) shows him standing behind; the road runs through the glass around it. (Driver + mirror can't share a portrait frame from inside the cabin — 37° apart vs a 24° horizontal fov — so L21a is the mirror's own shot, L21b the driver's.)
 const C_TICKET = (): Key14["s"] => hold14([0.3, 1.65, 29.3], [-0.42, 1.15, 30.6], 40); // Bagas's hands + ticket (RESTORED 5 Des: the low post reads the ticket + money fine — L14a/L17b verified in QC v1)
+const C_AISLE_RUN = (): Key14["s"] => hold14([0.05, 2.35, 34.3], [-0.35, 1.15, 27.0], 50); // v3 (defect 5): high REAR aisle — Bagas's flight down the aisle toward the door, the whole cabin depth in frame
 const C_PHONE = (): Key14["s"] => hold14([0.0, 2.6, 28.4], [-0.3, 1.45, 30.4], 42); // high post looking at the RAISED phone at his chest (5 Des QC v2: phone now held up clear of the seat backs)
 const C_SEBELAH = (): Key14["s"] => hold14([0.0, 2.6, 28.8], [-0.88, 1.4, 30.6], 44); // the neighbour, close (high front aisle)
 const C_HIGH_FRONT = (): Key14["s"] => hold14([0.0, 2.6, 27.2], [-0.2, 1.3, 31.0], 52); // high front aisle: faces read over the seat backs (5 Des QC v1: L20 turn invisible at eye level)
@@ -633,7 +697,7 @@ const KEYS14: Key14[] = [
   S14(15, 0, C_WINDOW()),// L16a window dark though barely dusk
   S14(15, 1, C_FRONT()), // L16b the road is usually busy till night
   S14(16, 0, C_ROW3()),  // L17a S2 staging: kenek takes the fare (MALAM rig)
-  S14(16, 1, C_TICKET()),// L17b the cold hand takes the money
+  S14(16, 1, C_TICKET()),// L17b the cold hand takes the money (v3: the original post — the fix is the KENEK's new stance, clear of this sightline; a left-side post I tried sat inside the row-2 seat back)
   S14(17, 0, C_SEBELAH()),// L18a the neighbour's chest does not move
   S14(17, 1, C_ROW3()),  // L18b Bagas watches — not breathing
   S14(18, 0, C_FRONT()), // L19a Bagas stands to ask
@@ -648,8 +712,8 @@ const KEYS14: Key14[] = [
   S14(22, 1, C_JUMP()),  // L23b HOLD: the jumpscare post, empty of the scare yet
   S14(23, 0, C_JUMP()),  // L24 S3 EXACT: the jumpscare frame
   S14(24, 0, C_ROW3()),  // L25a Bagas jerks back in the cabin
-  S14(24, 1, B_APRON()), // L25b PAGI: stepping off at Purabaya
-  S14(25, 0, B_APRON()), // L26a Bagas turns back — the bus is there
+  S14(24, 1, C_AISLE_RUN()), // L25b v3: Bagas RUNS the aisle to the door (was: already off the bus)
+  S14(25, 0, B_APRON()), // L26a v3: down the door steps + a short run + the turn back — the bus is there
   S14(25, 1, T_WIDE_EAST()),  // L26b terminal PAGI: no bus — the cut IS the vanishing
   S14(26, 0, T_PURABAYA()), // L27a the officer approaches
   S14(26, 1, T_BOARD()), // L27b "no bus since last night"
@@ -711,6 +775,7 @@ export const dofAt14 = (f: number): { cInf: number; focus: V3 } => {
   if (line === 16 && sub === 0) return { cInf: 3.5, focus: [-0.15, 1.35, 30.35] }; // L17a = S2 (midpoint: kenek + Bagas both sharp)
   if (line === 23) return { cInf: 4, focus: [-0.70, 1.30, 30.60] };            // L24 = S3 (both faces)
   if (line === 32 && sub === 0) return { cInf: 3.5, focus: [6.95, 1.28, -43.2] }; // L33a = S4
+  if (line === 20 && sub === 0) return { cInf: 3.5, focus: [0, 2.15, 24.75] }; // L21a v3: focus ON the mirror plane (the reflection is the subject)
   const st = stageAt14(f);
   const subj = DOF_SUBJ[line] ?? "mid";
   if (subj === "none") {

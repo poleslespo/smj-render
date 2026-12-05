@@ -97,6 +97,27 @@ export class BusWorld {
   epCam: { pos: [number, number, number]; look: [number, number, number]; fov: number } | null = null;
   focus: [number, number, number] = [0, 1.2, 10];
   cInf = 4;
+  /** v3 repair (defect 4): the rearview mirror is a LIVE reflection —
+   * the episode passes its WebGLRenderer here and flags the frames
+   * where the mirror beat plays; update() then renders the scene once
+   * per frame from the camera position mirrored across the mirror
+   * plane (z 24.70) into a small render target textured onto the
+   * mirror card (horizontally flipped = true mirror handedness, near
+   * plane clipped at the mirror plane so the bus front can't leak in).
+   * The mirror card sits on the NOINK layer and the virtual camera
+   * only enables layer 0, so the mirror never sees itself. */
+  gl: THREE.WebGLRenderer | null = null;
+  mirrorLive = false;
+  /** where the mirror is AIMED (v3): a rearview mirror is angled by
+   * its driver — for the L21 beat it is angled at Bagas, exactly as
+   * the narration says ("di spion, matanya mengawasi Bagas"). The
+   * episode sets this to Bagas's position; the RT camera then frames
+   * him in the reflection instead of sampling the whole cabin. */
+  mirrorTarget: [number, number, number] | null = null;
+  private mirrorMesh: THREE.Mesh | null = null;
+  private mirrorMat: THREE.MeshBasicMaterial | null = null;
+  private mirrorRT: THREE.WebGLRenderTarget | null = null;
+  private mirrorCam = new THREE.PerspectiveCamera(50, 512 / 212, 0.3, 90);
 
   constructor() {
     const R = this.root;
@@ -145,7 +166,10 @@ export class BusWorld {
       b.add(boxGeo(V(-1.2, 0, -49.98), V(1.2, 3.0, -49.9), 1), lam("bhDoorM", () => ({ color: "#3a3230" })));
       // canopy: slab on columns, from the facade out to z −43
       b.add(boxGeo(V(-14.4, 3.55, -50.4), V(14.4, 3.75, -42.6), 1), roofM);
-      for (const cx of [-13, -6.5, 0, 6.5, 13]) {
+      // v3 repair (defect 2): the old x=0 column bisected Bagas in
+      // nearly every T_PAIR/T_LOKET shot and the x=6.5 column stood
+      // THROUGH his Purabaya post — both shifted off every sightline.
+      for (const cx of [-13, -6.5, 3.4, 5.2, 13]) {
         const col = new THREE.CylinderGeometry(0.09, 0.11, 3.55, 10);
         b.add(col, metalM, new THREE.Matrix4().makeTranslation(cx, 1.78, -43.2));
       }
@@ -257,7 +281,10 @@ export class BusWorld {
     const busWhite = lam("bhBusWhite", () => ({ color: "#b4bab2" }));   // faded dirty white
     const busBlue = lam("bhBusBlue", () => ({ color: "#54748e" }));     // faded blue band
     const busDark = lam("bhBusDark", () => ({ color: "#33383e" }));
-    const busGlass = lam("bhBusGlass", () => ({ color: "#232e38" }));
+    // v3 repair (defect 4): REAL glass — transparent, so the road
+    // shows through the windshield and the side windows read as
+    // glazed, not open holes / opaque slabs.
+    const glassM = lam("bhGlassM", () => ({ color: "#93a9ba", transparent: true, opacity: 0.30, depthWrite: false }));
     const cabinWall = lam("bhCabinWall", () => ({ color: "#8f968c" })); // aged green-grey interior
     const cabinFloor = lam("bhCabinFloor", () => ({ color: "#4c4a44" }));
     const seatM = lam("bhSeatM", () => ({ color: "#5d7a4a" }));          // worn green vinyl
@@ -266,18 +293,57 @@ export class BusWorld {
     // ground apron under the bus
     bb.add(boxGeo(V(-7, -0.03, 21), V(7, 0.005, 39), 3), asphaltM);
     bb.add(boxGeo(V(-16, -0.04, 19), V(16, -0.005, 41), 3), grassM);
+    // v3 repair (defect 4): the ROAD ahead of the bus (was void — the
+    // windshield looked onto nothing). Asphalt strip running north
+    // with a dashed centre line, grass verges, two silhouette trees.
+    bb.add(boxGeo(V(-16, -0.04, -42), V(16, -0.005, 19.02), 3), grassM);
+    bb.add(boxGeo(V(-3.6, -0.01, -42), V(3.6, 0.008, 24.5), 3), asphaltM);
+    for (let i = 0; i < 11; i++) {
+      bb.add(boxGeo(V(-0.14, 0.009, -38 + i * 6), V(0.14, 0.012, -35.6 + i * 6), 1),
+        lam("bhDashN" + i, () => ({ color: "#c9c2ae" })));
+    }
+    for (const [tx, tz, ts] of [[-4.9, 3.0, 1.1], [5.1, -11.0, 1.25]] as const) {
+      const tr = new THREE.CylinderGeometry(0.13 * ts, 0.20 * ts, 2.6 * ts, 8);
+      bb.add(tr, trunkM, new THREE.Matrix4().makeTranslation(tx, 1.3 * ts, tz));
+      const c1 = new THREE.SphereGeometry(1.9 * ts, 12, 10);
+      bb.add(c1, leafDarkM, new THREE.Matrix4().makeScale(1, 0.78, 1).setPosition(tx, 3.7 * ts, tz));
+    }
     // ---- shell: front z 24.5, rear z 35.5, sides x ±1.25 ----
+    // v3 repair (defect 5): the front-left DOOR is a real opening
+    // (z 25.15..26.15, y 0.30..2.18) — the left lower panel, blue band
+    // and interior lining are split around it and slim frame posts
+    // close the window band at its edges. Bagas boards (L09) and
+    // flees (L25b/L26a) THROUGH it now, never through the solid wall.
+    const DZ0 = 25.15, DZ1 = 26.15;
     for (const s of [-1, 1]) {
       const x0 = s < 0 ? -1.25 : 1.19, x1 = s < 0 ? -1.19 : 1.25;
-      bb.add(boxGeo(V(x0, 0.30, 24.5), V(x1, 1.50, 35.5), 1), busWhite);          // lower panel
-      // the blue band: same box pushed 6 mm OUTWARD so only its outer
-      // face shows (no z-fighting, no poke-through into the cabin)
-      bb.add(boxGeo(V(s < 0 ? -1.256 : 1.19, 1.02, 24.5), V(s < 0 ? -1.19 : 1.256, 1.50, 35.5), 1), busBlue);
+      const zSpans: [number, number][] = s < 0 ? [[24.5, DZ0], [DZ1, 35.5]] : [[24.5, 35.5]];
+      for (const [za, zb] of zSpans) {
+        bb.add(boxGeo(V(x0, 0.30, za), V(x1, 1.50, zb), 1), busWhite);          // lower panel
+        // the blue band: same box pushed 6 mm OUTWARD so only its outer
+        // face shows (no z-fighting, no poke-through into the cabin)
+        bb.add(boxGeo(V(s < 0 ? -1.256 : 1.19, 1.02, za), V(s < 0 ? -1.19 : 1.256, 1.50, zb), 1), busBlue);
+      }
       bb.add(boxGeo(V(x0, 2.18, 24.5), V(x1, 3.02, 35.5), 1), busWhite);          // upper panel
-      // window pillars (openings between them: y 1.50..2.18)
+      // window pillars (openings between them: y 1.50..2.18); on the
+      // left the first pillar sits inside the door span — replaced by
+      // the two slim door-frame posts.
       for (let i = 0; i < 6; i++) {
         const pz = 25.6 + i * 1.72;
+        if (s < 0 && i === 0) continue;
         bb.add(boxGeo(V(x0, 1.50, pz), V(x1, 2.18, pz + 0.30), 1), busWhite);
+      }
+      if (s < 0) {
+        bb.add(boxGeo(V(x0, 1.50, DZ0), V(x1, 2.18, DZ0 + 0.10), 1), busWhite);
+        bb.add(boxGeo(V(x0, 1.50, DZ1 - 0.10), V(x1, 2.18, DZ1), 1), busWhite);
+      }
+      // side window GLASS (v3, defect 4): thin panes inside the band;
+      // the left side leaves the doorway unglazed.
+      if (s < 0) {
+        bb.add(boxGeo(V(-1.245, 1.50, 24.5), V(-1.195, 2.18, DZ0 - 0.02), 1), glassM);
+        bb.add(boxGeo(V(-1.245, 1.50, DZ1 + 0.02), V(-1.195, 2.18, 35.5), 1), glassM);
+      } else {
+        bb.add(boxGeo(V(1.195, 1.50, 24.5), V(1.245, 2.18, 35.5), 1), glassM);
       }
       // wheels
       for (const wz of [26.3, 33.8]) {
@@ -285,29 +351,35 @@ export class BusWorld {
         bb.add(wheel, busDark, new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(s * 1.18, 0.42, wz));
       }
     }
-    // roof + ceiling
-    bb.add(boxGeo(V(-1.30, 3.02, 24.3), V(1.30, 3.16, 35.7), 1), busWhite);
-    bb.add(boxGeo(V(-1.19, 2.94, 24.5), V(1.19, 3.02, 35.5), 1), cabinWall);
+    // roof + ceiling — v3 repair (defect 3): boxGeo has NO bottom face
+    // by default, so the ceiling/roof were invisible from inside and
+    // the cabin read as open sky. bottom=true adds the underside.
+    bb.add(boxGeo(V(-1.30, 3.02, 24.3), V(1.30, 3.16, 35.7), 1, true), busWhite);
+    bb.add(boxGeo(V(-1.19, 2.94, 24.5), V(1.19, 3.02, 35.5), 1, true), cabinWall);
     // front face: dash panel + windshield pillars + top panel + glass
     bb.add(boxGeo(V(-1.25, 0.30, 24.44), V(1.25, 1.42, 24.5), 1), busBlue);
     bb.add(boxGeo(V(-1.25, 2.22, 24.44), V(1.25, 3.02, 24.5), 1), busWhite);
     for (const s of [-1, 0, 1]) bb.add(boxGeo(V(s * 0.62 - 0.07, 1.42, 24.44), V(s * 0.62 + 0.07, 2.22, 24.5), 1), busWhite);
-    bb.add(boxGeo(V(-1.19, 1.44, 24.46), V(1.19, 2.20, 24.49), 1), busGlass);
+    bb.add(boxGeo(V(-1.19, 1.44, 24.46), V(1.19, 2.20, 24.49), 1), glassM);
     // rear face + rear window
     bb.add(boxGeo(V(-1.25, 0.30, 35.5), V(1.25, 3.02, 35.56), 1), busWhite);
-    bb.add(boxGeo(V(-0.7, 1.55, 35.52), V(0.7, 2.25, 35.55), 1), busGlass);
+    bb.add(boxGeo(V(-0.7, 1.55, 35.52), V(0.7, 2.25, 35.55), 1), glassM);
     // cabin floor + interior side lining (below the windows)
     bb.add(boxGeo(V(-1.19, F - 0.06, 24.5), V(1.19, F, 35.5), 1), cabinFloor);
     for (const s of [-1, 1]) {
       const x0 = s < 0 ? -1.25 : 1.13, x1 = s < 0 ? -1.13 : 1.25;
-      bb.add(boxGeo(V(x0, F, 24.5), V(x1, 1.50, 35.5), 1), cabinWall);
+      const zSpans: [number, number][] = s < 0 ? [[24.5, DZ0], [DZ1, 35.5]] : [[24.5, 35.5]];
+      for (const [za, zb] of zSpans) bb.add(boxGeo(V(x0, F, za), V(x1, 1.50, zb), 1), cabinWall);
     }
     // dashboard + the REARVIEW MIRROR (the L21 beat lives here)
     bb.add(boxGeo(V(-1.19, 1.02, 24.5), V(1.19, 1.42, 25.15), 1), busDark);
     bb.add(boxGeo(V(-0.26, 2.06, 24.62), V(0.26, 2.30, 24.68), 1), busDark);       // mirror housing
-    // door (front-left): two steps down at z 25.2..26.1, x −1.25 side
-    bb.add(boxGeo(V(-1.30, 0.30, 25.2), V(-1.02, 0.38, 26.1), 1), busDark);
-    bb.add(boxGeo(V(-1.30, 0.05, 25.2), V(-1.10, 0.13, 26.1), 1), busDark);
+    // door (front-left): v3 — two REAL steps descending OUTWARD from
+    // the doorway + a threshold plate at cabin-floor height (the old
+    // slabs sat flat against the solid wall and read as fins).
+    bb.add(boxGeo(V(-1.58, 0.20, 25.25), V(-1.24, 0.36, 26.05), 1), busDark);      // step A (top 0.36)
+    bb.add(boxGeo(V(-1.88, 0.00, 25.25), V(-1.52, 0.14, 26.05), 1), busDark);      // step B (top 0.14)
+    bb.add(boxGeo(V(-1.26, 0.50, 25.25), V(-1.02, 0.55, 26.05), 1), cabinFloor);   // threshold
     // ---- seats: driver + 5 rows of pairs ------------------------------
     const seatAt = (x: number, z: number) => {
       // cushion top at F+0.51 = 1.06: a seated actor (group at floor
@@ -322,12 +394,18 @@ export class BusWorld {
       seatAt(-0.88, rz); seatAt(-0.40, rz); seatAt(0.40, rz); seatAt(0.88, rz);
     }
     // luggage rack + hanging straps along the ceiling
-    for (const s of [-1, 1]) bb.add(boxGeo(V(s * 1.02 - 0.16, 2.52, 25.2), V(s * 1.02 + 0.16, 2.58, 35.2), 1), busDark);
+    // (racks get bottom faces too — v3 defect 3: their undersides
+    // were invisible, leaving floating rails under the "sky")
+    for (const s of [-1, 1]) bb.add(boxGeo(V(s * 1.02 - 0.16, 2.52, 25.2), V(s * 1.02 + 0.16, 2.58, 35.2), 1, true), busDark);
+    // v3 repair (defect 2): the straps hung at x=0, dead on the aisle
+    // sightline — a giant dark ring filled the centre of L19/L20/L22
+    // shots. They now alternate x ±0.52, off the camera axis.
     for (let i = 0; i < 5; i++) {
+      const sx = i % 2 ? 0.52 : -0.52;
       const strap = new THREE.CylinderGeometry(0.016, 0.016, 0.30, 6);
-      bb.add(strap, busDark, new THREE.Matrix4().makeTranslation(0, 2.72, 27.6 + i * 1.7));
+      bb.add(strap, busDark, new THREE.Matrix4().makeTranslation(sx, 2.72, 27.6 + i * 1.7));
       const grip = new THREE.TorusGeometry(0.045, 0.011, 6, 14);
-      bb.add(grip, busDark, new THREE.Matrix4().makeTranslation(0, 2.53, 27.6 + i * 1.7));
+      bb.add(grip, busDark, new THREE.Matrix4().makeTranslation(sx, 2.53, 27.6 + i * 1.7));
     }
     // a few bags on the rack (era luggage silhouettes)
     for (const [bx, bz, col] of [[-1.0, 29.0, "#7a4a30"], [1.02, 31.4, "#4a5a6e"], [-1.0, 33.6, "#6e5136"]] as const) {
@@ -355,17 +433,35 @@ export class BusWorld {
       new THREE.MeshBasicMaterial({ map: boardTex("bhBoardBWI", "TERMINAL", "BANYUWANGI"), fog: false }));
     bwi.position.set(-7.5, 3.6, -49.9); addCard(bwi);
     const sbyPost = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 3.0, 8), std2("#5a6068"));
-    sbyPost.position.set(9, 1.5, -44); R.add(sbyPost);
+    sbyPost.position.set(11.15, 1.5, -44.3); R.add(sbyPost); // v3: behind the board's right edge (was mid-word at x 9)
     const sby = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.15),
       new THREE.MeshBasicMaterial({ map: boardTex("bhBoardSBY", "TERMINAL", "PURABAYA"), fog: false }));
     sby.position.set(9, 3.1, -44); addCard(sby);
     const halte = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8),
       new THREE.MeshBasicMaterial({ map: halteTex(), fog: false }));
     halte.position.set(2.5, 2.33, -13.13); halte.rotation.y = Math.PI; addCard(halte); // faces the road
-    // the mirror glass: a dim reflective card inside the housing
-    const mirror = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.19),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 0.42, 0.48), fog: false }));
-    mirror.position.set(0, 2.18, 24.70); mirror.rotation.y = Math.PI; addCard(mirror);
+    // the mirror glass: v3 repair (defect 4) — a LIVE reflection card
+    // (render-target feed, see the class fields). Until the episode
+    // enables the feed it shows a dim blue-grey. NOTE it must face
+    // +z, toward the cabin: v2's card faced −z and was culled — what
+    // read as "the mirror" in v2 was the housing's dark back face.
+    this.mirrorMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.16, 0.20, 0.25), fog: false });
+    const mirror = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.19), this.mirrorMat);
+    mirror.position.set(0, 2.18, 24.695); addCard(mirror);
+    this.mirrorMesh = mirror;
+    // v3 repair (defect 5): the OPEN door leaf, swung forward on its
+    // hinge at the doorway's front edge, resting angled against the
+    // front-left corner — the doorway reads as a door, not a hole.
+    {
+      const leafG = new THREE.Group();
+      leafG.position.set(-1.27, 0, 25.17); leafG.rotation.y = -2.78;
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.84, 0.92), busWhite);
+      leaf.position.set(0, 1.24, 0.46); leaf.castShadow = false;
+      const pane = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.55, 0.60), glassM);
+      pane.position.set(0, 1.74, 0.46); pane.castShadow = false;
+      leafG.add(leaf, pane);
+      R.add(leafG);
+    }
     // sun/moon glow card (repositioned per rig in update)
     this.sunGlow = new THREE.Mesh(new THREE.PlaneGeometry(60, 60),
       new THREE.MeshBasicMaterial({ map: glowTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(0.5, 0.42, 0.3), fog: false, side: THREE.DoubleSide }));
@@ -461,6 +557,44 @@ export class BusWorld {
       }
     }
     scene.fog = this.fog;
+    // v3 repair (defect 4): the live mirror feed — one extra low-res
+    // render of the scene from the mirrored camera, only on the
+    // frames eworld14 flags (the L21 mirror beat).
+    if (this.gl && this.mirrorLive && this.mirrorMat) {
+      if (!this.mirrorRT) {
+        this.mirrorRT = new THREE.WebGLRenderTarget(512, 212);
+        this.mirrorRT.texture.wrapS = THREE.RepeatWrapping;
+        this.mirrorRT.texture.repeat.x = -1; // true mirror handedness
+        this.mirrorMat.map = this.mirrorRT.texture;
+        this.mirrorMat.color.setRGB(0.62, 0.68, 0.78); // night-dimmed glass
+        this.mirrorMat.needsUpdate = true;
+      }
+      const M = 24.70;
+      const vc = this.mirrorCam;
+      vc.position.set(cam.position.x, cam.position.y, 2 * M - cam.position.z);
+      vc.up.set(0, 1, 0);
+      if (this.mirrorTarget) {
+        // the mirror is angled at Bagas: frame him in the reflection.
+        // The virtual eye rides 0.55 m high (the mirror's own mount
+        // height, not the camera's) so it sees him OVER the seat
+        // backs — from deck level only his head would peek out.
+        vc.position.y = cam.position.y + 0.55;
+        vc.lookAt(...this.mirrorTarget);
+        vc.fov = 22;
+      } else {
+        const dir = new THREE.Vector3(); cam.getWorldDirection(dir);
+        const lookPt = cam.position.clone().add(dir);
+        vc.lookAt(lookPt.x, lookPt.y, 2 * M - lookPt.z);
+        vc.fov = cam.fov;
+      }
+      vc.aspect = 512 / 212;
+      vc.near = Math.max(0.3, (M - vc.position.z) * 0.97); vc.far = 90;
+      vc.updateProjectionMatrix();
+      const prev = this.gl.getRenderTarget();
+      this.gl.setRenderTarget(this.mirrorRT);
+      this.gl.render(scene, vc);
+      this.gl.setRenderTarget(prev);
+    }
     return new THREE.Vector3(...this.focus);
   }
 }

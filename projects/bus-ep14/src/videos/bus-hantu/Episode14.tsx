@@ -35,7 +35,7 @@ const fwd = new THREE.Vector3(), fpt = new THREE.Vector3();
 
 const Inner: React.FC = () => {
   const f = useCurrentFrame();
-  const { camera, scene } = useThree();
+  const { camera, scene, gl } = useThree();
   const world = useMemo(() => new BusEpisodeWorld(), []);
   const fx = useMemo(() => ({
     ink: new InkPass(scene, camera as THREE.PerspectiveCamera),
@@ -58,6 +58,7 @@ const Inner: React.FC = () => {
   const cam = camera as THREE.PerspectiveCamera;
   const d = dofAt14(f);
   world.focus = d.focus; world.cInf = d.cInf;
+  world.set.gl = gl; // v3: feeds the live rearview-mirror reflection
   world.update(f, cam, scene);
   noInkFallback(world.root);
   cam.getWorldDirection(fwd);

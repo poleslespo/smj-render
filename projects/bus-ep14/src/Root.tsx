@@ -13,6 +13,7 @@ import { KepalaScenes } from "./videos/kepala-buntung/Scenes";
 import { LamporScenes } from "./videos/lampor/Scenes";
 import { PasarScenes } from "./videos/pasar-setan/Scenes";
 import { BusScenes } from "./videos/bus-hantu/Scenes";
+import { AntuScenes } from "./videos/antu-banyu/Scenes";
 import { KepalaEp11, EP11_FRAMES } from "./videos/kepala-buntung/Episode11";
 import { LamporEp12, EP12_FRAMES } from "./videos/lampor/Episode12";
 import { PasarEp13, EP13_FRAMES } from "./videos/pasar-setan/Episode13";
@@ -40,6 +41,7 @@ export const Root: React.FC = () => (
     <Composition id="LamporScenes" component={LamporScenes} durationInFrames={5} fps={30} width={1080} height={1920} />
     <Composition id="PasarScenes" component={PasarScenes} durationInFrames={5} fps={30} width={1080} height={1920} />
     <Composition id="BusScenes" component={BusScenes} durationInFrames={4} fps={30} width={1080} height={1920} />
+    <Composition id="AntuScenes" component={AntuScenes} durationInFrames={4} fps={30} width={1080} height={1920} />
     <Composition id="KepalaEp11" component={KepalaEp11} durationInFrames={EP11_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="LamporEp12" component={LamporEp12} durationInFrames={EP12_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="PasarEp13" component={PasarEp13} durationInFrames={EP13_FRAMES} fps={30} width={1080} height={1920} />

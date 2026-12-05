@@ -106,6 +106,7 @@ export class BusStillsWorld {
 // subject fill + kafan rim on the jumpscare line. The camera roll
 // (L24 jolt) is applied by the caller after update, Ep.13 pattern.
 import { stageAt14, camAt14, ambT14, rigAt14 } from "./story14";
+import { LB, LE } from "./timing14";
 
 export class BusEpisodeWorld {
   root = new THREE.Group();
@@ -140,6 +141,12 @@ export class BusEpisodeWorld {
   }
 
   update(f: number, cam: THREE.PerspectiveCamera, scene: THREE.Scene) {
+    // v3: R3F commits <primitive object={world.root}> only AFTER this
+    // render pass returns, so on a cold frame the scene would still
+    // be empty when the mirror's render-target feed (inside
+    // set.update) samples it — pre-attach the root so the reflection
+    // sees the fully staged cast even on frame one.
+    if (this.root.parent !== scene) scene.add(this.root);
     const st = stageAt14(f);
     const c = camAt14(f);
     const t = ambT14(f);
@@ -161,6 +168,11 @@ export class BusEpisodeWorld {
     this.set.rig = rigAt14(f);
     this.set.epCam = { pos: c.pos, look: c.look, fov: c.fov };
     this.set.focus = this.focus; this.set.cInf = this.cInf;
+    // v3: the live mirror feed runs only across the L21 mirror beat,
+    // angled at Bagas (the driver watches HIM in it — the narration)
+    this.set.mirrorLive = f >= LB[20] - 2 && f <= LE[20] + 2;
+    this.set.mirrorTarget = this.set.mirrorLive && st.bagas
+      ? [st.bagas.x, (st.bagas.y ?? 0) + 1.45, st.bagas.z] : null;
     this.set.update(f, cam, scene);
     cam.rotateZ(c.roll);
     // ---- subject fill: off the primary subject's shoulder, camera-side;
