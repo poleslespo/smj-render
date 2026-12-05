@@ -231,11 +231,13 @@ export class KenekActor3D {
     ], [0.0033, 0.0041, 0.0041, 0.0033], std("#4c463e", 0.8), 12, 8);
     mouth.castShadow = false;
     H.add(mouth);
-    // hair masses at the sides under the peci (MASS rule)
+    // hair masses at the sides under the peci (MASS rule) — flattened
+    // against the head and tucked back, so in profile they read as hair,
+    // not a black disc on the cheek (5 Des QC v1: L09a/L17a profile)
     for (const s of [-1, 1]) {
       const side = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 12), std(HAIR, 0.8));
-      side.scale.set(0.40, 0.78, 0.9);
-      side.position.set(s * 0.182, 0.025, -0.015);
+      side.scale.set(0.30, 0.72, 0.55);
+      side.position.set(s * 0.178, 0.02, -0.035);
       H.add(side);
     }
     // the PECI: a black flat-topped cap — cylinder wall + top disc

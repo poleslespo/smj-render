@@ -456,6 +456,7 @@ export const stageAt14 = (f: number): EpStage14 => {
       const g = ghostCabin();
       Object.assign(st, g);
       st.bagas = BG(BAGAS_SEAT.x, BAGAS_SEAT.z, Math.PI, "berdiri", { y: CABIN, headYaw: 0.15, blink: 5 });
+      if (sub === 0) st.sopir = SP(SOPIR_SEAT.x, SOPIR_SEAT.z, Math.PI, "drive", { y: CABIN, headYaw: -0.35 }); // L21a: glance at the mirror (5 Des QC v1: eyes never visible)
       break;
     }
     case 21: { // L22: the bus stops in the dark; every sound in the cabin dies
@@ -566,6 +567,7 @@ const hold14 = (pos: V3, look: V3, fov = 44): Key14["s"] => () => ({ pos, look, 
 // ---- shared camera posts ----
 // terminal (cameras south of the canopy, looking north at the facade)
 const T_WIDE = (): Key14["s"] => hold14([6.8, 2.7, -34.5], [-1.5, 1.35, -45.5], 52); // S1 EXACT
+const T_WIDE_EAST = (): Key14["s"] => hold14([-2.0, 2.7, -34.5], [6.0, 1.35, -42.0], 52); // S1 mirrored east: the PURABAYA board (5 Des QC v1: L26b showed the BANYUWANGI board at Purabaya)
 const T_LOKET = (): Key14["s"] => hold14([2.5, 1.7, -40.5], [-2.5, 1.3, -45.5], 46);
 const T_PAIR = (): Key14["s"] => hold14([-3.5, 1.7, -40.0], [0.8, 1.3, -43.8], 44); // Bagas + ibutua two-shot
 const T_PURABAYA = (): Key14["s"] => hold14([3.5, 1.9, -38.5], [7.2, 1.4, -43.5], 48);
@@ -588,11 +590,14 @@ const C_ROW3 = (): Key14["s"] => hold14([0.0, 2.65, 28.4], [-0.3, 1.4, 30.4], 52
 const C_JUMP = (): Key14["s"] => hold14([0.0, 2.6, 28.8], [-0.65, 1.4, 30.6], 52); // S3 EXACT (high front aisle)
 const C_REAR = (): Key14["s"] => hold14([0.0, 1.7, 33.8], [-0.2, 1.3, 29.5], 50); // rear aisle, threading the gap
 const C_FRONT = (): Key14["s"] => hold14([0.0, 1.7, 27.0], [-0.2, 1.3, 31.0], 50); // front aisle, threading the gap
-const C_WINDOW = (): Key14["s"] => hold14([-0.55, 1.65, 30.4], [-2.5, 1.7, 30.6], 50); // from inside: the black window + hooded silhouette
+const C_WINDOW = (): Key14["s"] => hold14([0.0, 2.6, 28.4], [-1.25, 1.5, 30.6], 50); // high front-aisle post, looking at the window (5 Des QC v1: any aisle-level post puts Sebelah's hood 1 m from the lens — a white blob; from the high post she is a silhouette against the dark window)
 const C_DRIVER = (): Key14["s"] => hold14([0.35, 1.85, 28.0], [-0.5, 1.5, 25.0], 44); // driver + dash
-const C_MIRROR = (): Key14["s"] => hold14([-0.35, 1.9, 27.6], [0.0, 2.12, 24.7], 40); // mirror close (L21)
-const C_TICKET = (): Key14["s"] => hold14([0.3, 1.65, 29.3], [-0.42, 1.15, 30.6], 40); // Bagas's hands + ticket
+const C_MIRROR = (): Key14["s"] => hold14([0.45, 1.8, 25.0], [-0.62, 1.85, 26.3], 44); // driver close, from the front-side above the dash: his face glancing toward the mirror (5 Des QC v2: any rear post hides his head behind his own tall seat back; the mirror card is flat and cannot show eyes, so the GLANCE is the visual — narration carries "di spion")
+const C_TICKET = (): Key14["s"] => hold14([0.3, 1.65, 29.3], [-0.42, 1.15, 30.6], 40); // Bagas's hands + ticket (RESTORED 5 Des: the low post reads the ticket + money fine — L14a/L17b verified in QC v1)
+const C_PHONE = (): Key14["s"] => hold14([0.0, 2.6, 28.4], [-0.3, 1.45, 30.4], 42); // high post looking at the RAISED phone at his chest (5 Des QC v2: phone now held up clear of the seat backs)
 const C_SEBELAH = (): Key14["s"] => hold14([0.0, 2.6, 28.8], [-0.88, 1.4, 30.6], 44); // the neighbour, close (high front aisle)
+const C_HIGH_FRONT = (): Key14["s"] => hold14([0.0, 2.6, 27.2], [-0.2, 1.3, 31.0], 52); // high front aisle: faces read over the seat backs (5 Des QC v1: L20 turn invisible at eye level)
+const C_HIGH_BACK = (): Key14["s"] => hold14([0.0, 2.6, 27.6], [0.2, 1.35, 32.2], 52); // high front post reframed on the REAR rows (5 Des QC v1: a rear camera only sees seat backs — seated faces point away from it; the rear rows' turned faces only read from the front)
 
 const KEYS14: Key14[] = [
   S14(0, 0, T_WIDE()),   // L01a S1 wide: hook over the busy terminal
@@ -615,7 +620,7 @@ const KEYS14: Key14[] = [
   S14(8, 1, C_ROW3()),   // L09b seated, laughing — first cabin frame
   S14(9, 0, C_REAR()),   // L10a rear aisle: everyone silent
   S14(9, 1, C_FRONT()),  // L10b front aisle: not one blinks
-  S14(10, 0, C_TICKET()),// L11a the stopwatch lights up
+  S14(10, 0, C_PHONE()), // L11a the stopwatch lights up
   S14(10, 1, C_ROW3()),  // L11b Bagas counting time
   S14(11, 0, C_REAR()),  // L12a counting heads down the rows
   S14(11, 1, C_FRONT()), // L12b all in white, era clothes
@@ -633,8 +638,8 @@ const KEYS14: Key14[] = [
   S14(17, 1, C_ROW3()),  // L18b Bagas watches — not breathing
   S14(18, 0, C_FRONT()), // L19a Bagas stands to ask
   S14(18, 1, C_REAR()),  // L19b the cabin watches him stand
-  S14(19, 0, C_FRONT()), // L20a EVERY passenger turns at once
-  S14(19, 1, C_REAR()),  // L20b from behind: all faces toward him
+  S14(19, 0, C_HIGH_FRONT()), // L20a EVERY passenger turns at once
+  S14(19, 1, C_HIGH_BACK()),  // L20b from the front: the rear rows turn toward him
   S14(20, 0, C_MIRROR()),// L21a the mirror — his eyes watch Bagas
   S14(20, 1, C_DRIVER()),// L21b the driver, still facing the road
   S14(21, 0, C_REAR()),  // L22a the bus stops in the dark
@@ -645,7 +650,7 @@ const KEYS14: Key14[] = [
   S14(24, 0, C_ROW3()),  // L25a Bagas jerks back in the cabin
   S14(24, 1, B_APRON()), // L25b PAGI: stepping off at Purabaya
   S14(25, 0, B_APRON()), // L26a Bagas turns back — the bus is there
-  S14(25, 1, T_WIDE()),  // L26b terminal PAGI: no bus — the cut IS the vanishing
+  S14(25, 1, T_WIDE_EAST()),  // L26b terminal PAGI: no bus — the cut IS the vanishing
   S14(26, 0, T_PURABAYA()), // L27a the officer approaches
   S14(26, 1, T_BOARD()), // L27b "no bus since last night"
   S14(27, 0, T_BOARD()), // L28a the stopwatch: five minutes

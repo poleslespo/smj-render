@@ -464,15 +464,18 @@ export class BagasActor3D {
       }
       case "phone": { // L11: the stopwatch raised, eyes on it — SEATED
         // (cabin). The standing twin is "phonestand" (L28, terminal).
+        // RAISED 5 Des QC v2: the phone at lap level hid behind the row-2
+        // seat back (only a sliver of screen showed) — now held up at
+        // chest height, clear of every seat back, screen toward the camera.
         legs = "duduk"; waistY = 0.565;
-        hR.set(0.17, 0.16, 0.36); hL.set(-0.20, -0.42, 0.30);
-        headPitch = 0.24; lean = 0.06;
+        hR.set(0.15, 0.42, 0.30); hL.set(-0.20, -0.42, 0.30);
+        headPitch = 0.12; lean = 0.06;
         break;
       }
       case "phonestand": { // L28: the stopwatch raised, eyes on it — STANDING
         // (terminal, morning). Same arm/head targets as "phone", standing legs.
-        hR.set(0.17, 0.16, 0.36); hL.set(-0.20, -0.42, 0.30);
-        headPitch = 0.24; lean = 0.06;
+        hR.set(0.15, 0.42, 0.30); hL.set(-0.20, -0.42, 0.30);
+        headPitch = 0.12; lean = 0.06;
         break;
       }
       case "bicara": { // L13: leaning toward the neighbour (+X local),
