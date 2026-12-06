@@ -154,6 +154,14 @@ export class AntuEpisodeWorld {
    *  wet figure separates from the dark magrib water (the Ep.12–14
    *  lesson). Jumpscare line only. */
   private rim = new THREE.PointLight("#a9c2ff", 0, 11, 1.5);
+  /** ghost face fill — warm magrib light parked IN FRONT of the Antu
+   *  Banyu's face (toward Rizal, slightly camera-side and above) on
+   *  the jumpscare line only. v3 (parent eye-check of master v2):
+   *  the S3 face drowned in the grade — the Rizal-parked subject
+   *  fill + cold rim leave the muzzle/fangs/amber eyes unreadable
+   *  at a glance. This light exists ONLY while pose === "surface"
+   *  (L25), so no other shot changes. */
+  private ghostFill = new THREE.PointLight("#ffc890", 0, 8, 1.7);
   /** visible swirl arcs riding the disc (see header note) */
   private swirlA = new THREE.Group();
   private swirlB = new THREE.Group();
@@ -177,6 +185,7 @@ export class AntuEpisodeWorld {
     this.root.add(this.lineMesh, this.beadMesh);
     this.root.add(this.fill);
     this.root.add(this.rim);
+    this.root.add(this.ghostFill);
     // swirl arcs: thin open rings over the disc at (2.7, 31.2)
     const arcMat = new THREE.MeshStandardMaterial({ color: "#46532f", roughness: 0.25, transparent: true, opacity: 0.32 });
     const arcA = new THREE.Mesh(new THREE.TorusGeometry(2.3, 0.035, 6, 40, 4.2), arcMat);
@@ -265,6 +274,19 @@ export class AntuEpisodeWorld {
       this.rim.intensity = 11;
     } else {
       this.rim.intensity = 0;
+    }
+    // ---- ghost face fill: L25 only (pose "surface"). Parked in
+    // front of the ghost's face — toward Rizal (-z), slightly
+    // camera-side (+x) and above — so the muzzle/cheek/amber-eye
+    // plane catches warm magrib light instead of drowning. The two
+    // faces sit a hand's breadth apart, so Rizal catches some spill;
+    // the toon ramp caps his already-lit face, and the smoke test
+    // (f3260) is the judge. Intensity tuned by smoke test (v3: 3.0).
+    if (st.antu && st.antu.pose === "surface") {
+      this.ghostFill.position.set(st.antu.x + 0.5, 1.3, st.antu.z - 0.95);
+      this.ghostFill.intensity = 3.0;
+    } else {
+      this.ghostFill.intensity = 0;
     }
     return new THREE.Vector3(...this.focus);
   }
