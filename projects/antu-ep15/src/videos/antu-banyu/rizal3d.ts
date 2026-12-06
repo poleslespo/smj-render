@@ -33,6 +33,9 @@ export type RizalPose =
 export type RizalState = {
   x: number; z: number; y?: number; yaw: number; pose: RizalPose;
   phase?: number; tremble?: number;
+  /** fishing effort 0..1 for the holdline WORK cycle (planner-set:
+   *  relaxed at L13, hauling hard at the second snag). */
+  work?: number;
   headYaw?: number; headPitch?: number; blink?: number;
   handR?: [number, number, number];
   handL?: [number, number, number];
@@ -50,6 +53,7 @@ const IRIS = "#33200f";
 const std = (color: string, rough = 0.9) =>
   new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0 });
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
+const smooth = (x: number) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
 
 /** tapered swept tube along a curve (brows + mouth ONLY — never hair). */
 const lock = (pts: [number, number, number][], radii: number[], mat: THREE.Material, seg = 22, radial = 10) => {
@@ -266,17 +270,29 @@ export class RizalActor3D {
     ], [0.0034, 0.0042, 0.0042, 0.0034], std("#8a5a44", 0.8), 12, 8);
     mouth.castShadow = false;
     H.add(mouth);
-    // HAIR = SOLID MASS (standing rule): sphere-segment hood + side
-    // masses + back mass — one readable block, no strands. Rizal's
-    // cut is SHORT and squarish, fringe low on the forehead.
+    // HAIR = SOLID MASS (standing rule): a TOP CAP + a back/side
+    // band + side masses + back mass — one readable block, no
+    // strands. Rizal's cut is SHORT and squarish, fringe low on the
+    // forehead. v4 (same defect the user flagged on Sari): the old
+    // single hood's front edge hung BELOW his eyes — a black shell
+    // across the face. The cap now stops at the hairline (theta
+    // 0.40π, edge just above the brows) and the band is phi-gapped:
+    // sides + back only, the face sector fully open.
     {
       const hood = new THREE.Mesh(
-        new THREE.SphereGeometry(0.214, 36, 22, 0, Math.PI * 2, 0, Math.PI * 0.58), hair);
+        new THREE.SphereGeometry(0.214, 36, 22, 0, Math.PI * 2, 0, Math.PI * 0.40), hair);
       hood.scale.set(1.0, 1.03, 0.98);
       hood.position.set(0, 0.016, -0.006);
       hood.rotation.x = -0.10;
       hood.castShadow = true;
       H.add(hood);
+      const band = new THREE.Mesh(
+        new THREE.SphereGeometry(0.216, 36, 22, Math.PI / 2 + 0.80, Math.PI * 2 - 1.6, Math.PI * 0.34, Math.PI * 0.28), hair);
+      band.scale.set(1.0, 1.03, 0.98);
+      band.position.set(0, 0.012, -0.008);
+      band.rotation.x = -0.06;
+      band.castShadow = true;
+      H.add(band);
       for (const s of [-1, 1]) {
         const side = new THREE.Mesh(new THREE.SphereGeometry(0.096, 18, 14), hair);
         side.scale.set(0.42, 0.88, 0.95);
@@ -293,12 +309,13 @@ export class RizalActor3D {
     this.torso.add(this.headG);
 
     // ================= arms: short sleeves, bare forearms ==============
+    // v4 (user review — "di lengan ada kayak cincin"): NO cuff ring.
+    // The old sleeve-hem tube sat at 10–30% along the BARE forearm
+    // and read as a bracelet/ring. Short sleeve = the shirt upper
+    // arm only; the forearm is plain skin.
     for (const arm of [this.armL, this.armR]) {
       arm.up = seg(0.058, 0.046, shirt);        // short sleeve upper arm
       arm.fore = seg(0.037, 0.028, skin);       // bare forearm
-      const cuff = seg(0.046, 0.044, shirtD);   // sleeve hem ring
-      cuff.scale.set(1, 0.16, 1);
-      arm.sleeve = cuff;
       const palm = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), skin);
       palm.scale.set(0.037, 0.018, 0.052);
       palm.castShadow = true;
@@ -307,15 +324,17 @@ export class RizalActor3D {
       curl.position.set(0, -0.006, 0.034);
       arm.hand.add(palm, curl);
       this.torso.add(arm.up, arm.fore, arm.hand);
-      if (arm.sleeve) this.torso.add(arm.sleeve);
     }
 
     // ================= props ===========================================
     // the ROD in the right hand: butt at the palm, tip ~2.1 m out
     // along the hand's +Z (local facing) raised slightly; a reel box
     // under the butt. The LINE itself is a world prop (eworld15).
+    // v4: the pole is a touch thicker + lighter — at 0.006–0.011 m
+    // in near-black brown it vanished against the dark hull/water
+    // and the fishing never read (user review, defect 8).
     {
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.011, 2.1, 8), std("#4a3826", 0.6));
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.014, 2.1, 8), std("#5f4930", 0.6));
       pole.rotation.x = Math.PI / 2 - 0.32;          // tip up-forward
       pole.position.set(0, 0.30, 1.02);
       pole.castShadow = true;
@@ -382,6 +401,7 @@ export class RizalActor3D {
     const breath = Math.sin(t * 1.7) * 0.004;
     let waistY = 0.94, lean = 0.02, headYaw = s.headYaw ?? 0, headPitch = s.headPitch ?? 0.03, headRoll = 0, lidK = 1;
     let torsoYaw = 0;
+    let rodFlex = 0;
     let hL = new THREE.Vector3(-0.245, -0.40, 0.03);
     let hR = new THREE.Vector3(0.245, -0.40, 0.03);
     let legs: "stand" | "walk" | "sit" | "kneel" = "stand";
@@ -406,12 +426,20 @@ export class RizalActor3D {
       case "talk": { // arguing a point at the market — one hand chops the air
         hR.set(0.26, -0.05, 0.30); hL.set(-0.25, -0.38, 0.05);
         headPitch = 0.0; lean = 0.05;
+        // v4: the chopping hand actually chops (the pose was frozen
+        // for whole lines — user review, defect 6)
+        hR.y += Math.sin(t * 2.8) * 0.055;
+        hR.z += Math.cos(t * 2.8) * 0.030;
+        headPitch += Math.sin(t * 2.8 + 0.4) * 0.03;
         break;
       }
       case "weigh": { // the bet: left hand HIGH with the scale + fish
         hL.set(-0.22, 0.52, 0.22); hR.set(0.25, -0.38, 0.05);
         headPitch = -0.05; headYaw = (s.headYaw ?? -0.2);
         lean = 0.03;
+        // v4: the raised arm breathes/sways a little (the scale
+        // itself swings — see the scaleG lines below)
+        hL.y += Math.sin(t * 1.9) * 0.018;
         break;
       }
       case "tie": { // kneeling at the jetty, tying the red thread:
@@ -419,6 +447,10 @@ export class RizalActor3D {
         legs = "kneel"; waistY = 0.52;
         lean = 0.34; headPitch = 0.42;
         hL.set(-0.10, -0.30, 0.34); hR.set(0.10, -0.30, 0.34);
+        // v4: the fingers WORK the knot — small opposed circles
+        hL.x += Math.sin(t * 3.4) * 0.013; hL.z += Math.cos(t * 3.4) * 0.013;
+        hR.x += Math.sin(t * 3.4 + 2.1) * 0.013; hR.z += Math.cos(t * 3.4 + 2.1) * 0.013;
+        headPitch += Math.sin(t * 1.7) * 0.02;
         break;
       }
       case "sit": { // in the boat: thighs forward, hands on knees
@@ -429,18 +461,46 @@ export class RizalActor3D {
       }
       case "holdline": { // the test: SEATED in the boat, both hands on
         // the rod — right at the reel, left up the pole — rod angled
-        // out over the water (+Z local)
+        // out over the water (+Z local).
+        // v4 REWORK (user review, defect 8 — "tarik-ulur kail diem
+        // aja, ga jelas"): (a) the hands are RAISED above the
+        // gunwale — the old hands sat at world y 0.53–0.65, BELOW
+        // the rim (0.74), so the hull hid them and the rod read as
+        // a stray line on the boat's side; (b) a WORK cycle runs
+        // the whole pose: hands haul back and ease forward, the
+        // body rocks with the haul, the rod tip dips under load —
+        // effort scaled by s.work (planner: relaxed → straining).
         legs = "sit"; waistY = 0.60;
         lean = 0.10; headPitch = 0.10;
-        hR.set(0.16, -0.16, 0.34); hL.set(-0.02, -0.02, 0.52);
+        const w = s.work ?? 0.3;
+        const amp = 0.35 + 0.65 * w;
+        const haul = Math.sin(t * (1.6 + 1.3 * w));
+        hR.set(0.17, 0.02, 0.36); hL.set(-0.03, 0.16, 0.55);
+        hR.z -= haul * 0.055 * amp; hR.y += haul * 0.020 * amp;
+        hL.z -= haul * 0.040 * amp; hL.y += haul * 0.015 * amp;
+        lean += haul * 0.035 * amp;
+        headPitch += Math.sin(t * 0.7) * 0.02;
+        rodFlex = haul * 0.045 * amp + Math.sin(t * 2.3) * 0.006;
         break;
       }
-      case "cast": { // L18: the second throw — right arm swept back,
-        // rod cocked, body twisted
+      case "cast": { // L18: the second throw — v4 ANIMATED across
+        // the line (phase = line u from the planner): wind back →
+        // sweep forward → settle into the hold, so the throw is an
+        // action, not a statue (user review, defect 6)
         legs = "sit"; waistY = 0.60;
-        torsoYaw = -0.4; lean = -0.04;
-        hR.set(0.30, 0.18, -0.18); hL.set(-0.14, -0.10, 0.30);
-        headYaw = (s.headYaw ?? 0.3); headPitch = -0.04;
+        const u = s.phase ?? 0.5;
+        const k1 = smooth(u / 0.35), k2 = smooth((u - 0.35) / 0.27), k3 = smooth((u - 0.62) / 0.38);
+        torsoYaw = lerp(lerp(-0.40, -0.62, k1), 0.30, k2) * (1 - k3) + 0.05 * k3;
+        lean = lerp(lerp(-0.04, -0.10, k1), 0.10, k2);
+        hR.set(
+          lerp(lerp(0.30, 0.34, k1), 0.22, k2) * (1 - k3) + 0.17 * k3,
+          lerp(lerp(0.18, 0.24, k1), 0.05, k2) * (1 - k3) + 0.02 * k3,
+          lerp(lerp(-0.18, -0.34, k1), 0.45, k2) * (1 - k3) + 0.36 * k3);
+        hL.set(
+          lerp(-0.14, -0.20, k1) * (1 - k3) + -0.03 * k3,
+          lerp(-0.10, -0.04, k1) * (1 - k3) + 0.16 * k3,
+          lerp(0.30, 0.38, k2) * (1 - k3) + 0.55 * k3);
+        headYaw = (s.headYaw ?? 0.3); headPitch = -0.04 + k2 * 0.10;
         break;
       }
       case "lean": { // L23–L25: bent FAR over the boat's side — waist
@@ -461,6 +521,9 @@ export class RizalActor3D {
         legs = "sit"; waistY = 0.60;
         lean = 0.22; headPitch = 0.18;
         hR.set(0.20, -0.05, 0.48); hL.set(-0.26, -0.30, 0.10);
+        // v4: the slash actually swings (phase = sub-shot u)
+        const ch = Math.sin(Math.min(1, (s.phase ?? 0.5) * 1.8) * Math.PI);
+        hR.y -= ch * 0.10; hR.z += ch * 0.06;
         break;
       }
       case "row": { // L27: rowing hard — both hands forward-down on
@@ -488,7 +551,9 @@ export class RizalActor3D {
     this.torso.position.y = waistY + breath;
     this.torso.rotation.x = lean;
     this.torso.rotation.y = torsoYaw;
-    this.torso.rotation.z = legs === "walk" ? Math.sin(cyc) * 0.02 : 0;
+    // v4: a subtle weight-shift sway under the quiet poses too
+    // (stand/sit were statue-still for whole lines — defect 6)
+    this.torso.rotation.z = legs === "walk" ? Math.sin(cyc) * 0.02 : Math.sin(t * 0.85 + (s.blink ?? 1)) * 0.012;
     this.belt.position.y = waistY - 0.03;
     this.belt.position.x = 0; this.belt.position.z = 0.01;
     this.headG.rotation.y = headYaw;
@@ -509,7 +574,11 @@ export class RizalActor3D {
     this.poseArm(this.armL, shL, hL);
     this.poseArm(this.armR, shR, hR);
     this.rodG.visible = s.pose === "holdline" || s.pose === "cast" || s.pose === "lean";
+    this.rodG.rotation.x = rodFlex;
     this.scaleG.visible = s.pose === "weigh";
+    // the hanging scale SWINGS on its hook while he holds it high
+    this.scaleG.rotation.x = s.pose === "weigh" ? Math.sin(t * 2.3) * 0.10 : 0;
+    this.scaleG.rotation.z = s.pose === "weigh" ? Math.cos(t * 1.7) * 0.07 : 0;
     this.knifeG.visible = s.pose === "cut";
 
     // ---- legs: two-bone IK to explicit foot targets ------------------

@@ -333,9 +333,14 @@ export class WargaActor3D {
     // HAIR / HEADGEAR = SOLID MASS (standing rule)
     {
       if (cfg.headgear === "kopiah") {
-        // grey hair mass low at the sides/back + the black kopiah cap
+        // grey hair mass low at the sides/back + the black kopiah cap.
+        // v4 (user review — "wajahnya putih"): the band MUST NOT wrap
+        // the front of the face — the old full-circle band was a
+        // light-grey shell ACROSS his face (brows to chin) and read
+        // as a white mask. phi now leaves the whole face sector open:
+        // grey hair lives at the sides and back only, under the cap.
         const low = new THREE.Mesh(
-          new THREE.SphereGeometry(0.212, 32, 18, 0, Math.PI * 2, Math.PI * 0.38, Math.PI * 0.30), hair);
+          new THREE.SphereGeometry(0.212, 32, 18, Math.PI / 2 + 0.85, Math.PI * 2 - 1.7, Math.PI * 0.38, Math.PI * 0.30), hair);
         low.scale.set(1.0, 1.03, 0.96);
         low.position.set(0, 0.014, -0.006);
         low.castShadow = true;
@@ -349,14 +354,28 @@ export class WargaActor3D {
         capTop.position.set(0, 0.21, 0);
         H.add(capTop);
       } else if (cfg.headgear === "bun") {
-        // long hair mass: hood + a long back fall + a low bun
+        // long hair mass: a TOP CAP + a back/side band + side falls
+        // + a long back fall + a low bun. v4 (user review —
+        // "kepalanya hitam sampai mata"): the old single hood was a
+        // full sphere segment whose front edge hung BELOW her eyes,
+        // a black shell swallowing the face. The cap now stops at
+        // the hairline (theta 0.40π, edge above the brows) and the
+        // long part is a phi-gapped band: sides + back only, the
+        // face sector fully open so her face reads.
         const hood = new THREE.Mesh(
-          new THREE.SphereGeometry(0.213, 36, 22, 0, Math.PI * 2, 0, Math.PI * 0.60), hair);
+          new THREE.SphereGeometry(0.213, 36, 22, 0, Math.PI * 2, 0, Math.PI * 0.40), hair);
         hood.scale.set(1.0, 1.04, 0.97);
         hood.position.set(0, 0.018, -0.008);
         hood.rotation.x = -0.12;
         hood.castShadow = true;
         H.add(hood);
+        const band = new THREE.Mesh(
+          new THREE.SphereGeometry(0.215, 36, 22, Math.PI / 2 + 0.80, Math.PI * 2 - 1.6, Math.PI * 0.34, Math.PI * 0.34), hair);
+        band.scale.set(1.0, 1.04, 0.97);
+        band.position.set(0, 0.016, -0.010);
+        band.rotation.x = -0.06;
+        band.castShadow = true;
+        H.add(band);
         for (const s of [-1, 1]) {
           const side = new THREE.Mesh(new THREE.SphereGeometry(0.10, 18, 14), hair);
           side.scale.set(0.40, 1.25, 0.9);
@@ -375,10 +394,12 @@ export class WargaActor3D {
         H.add(bun);
       } else {
         // roni's cap: sphere segment + brim; hair mass at the sides
+        // (v4: dome raised + shortened a touch so its front edge
+        // clears the brow line like a real cap)
         const dome = new THREE.Mesh(
-          new THREE.SphereGeometry(0.216, 32, 18, 0, Math.PI * 2, 0, Math.PI * 0.46), std("#8a3a30", 0.85));
+          new THREE.SphereGeometry(0.216, 32, 18, 0, Math.PI * 2, 0, Math.PI * 0.44), std("#8a3a30", 0.85));
         dome.scale.set(1.0, 1.02, 0.98);
-        dome.position.set(0, 0.026, -0.004);
+        dome.position.set(0, 0.040, -0.004);
         dome.castShadow = true;
         H.add(dome);
         const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.115, 0.016, 20), std("#74312a", 0.85));
@@ -398,12 +419,15 @@ export class WargaActor3D {
     this.torso.add(this.headG);
 
     // ================= arms =============================================
+    // v4 (user review — "di lengan ada kayak cincin"): there is NO
+    // cuff ring any more. The old short cuff tube floated at 10–30%
+    // along the BARE forearm and read as a bracelet/ring on every
+    // character. Leman's long shirt now simply has LONG sleeves
+    // (forearm in shirt cloth, slightly fuller); Sari and Roni get
+    // plain bare forearms.
     for (const arm of [this.armL, this.armR]) {
       arm.up = seg(0.057, 0.045, sleeveMat);
-      arm.fore = seg(0.036, 0.027, skin);
-      const cuff = seg(0.043, 0.041, sleeveMat);
-      cuff.scale.set(1, 0.16, 1);
-      arm.sleeve = cuff;
+      arm.fore = variant === "leman" ? seg(0.043, 0.034, sleeveMat) : seg(0.036, 0.027, skin);
       const palm = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), skin);
       palm.scale.set(0.036, 0.018, 0.051);
       palm.castShadow = true;
@@ -412,7 +436,6 @@ export class WargaActor3D {
       curl.position.set(0, -0.006, 0.033);
       arm.hand.add(palm, curl);
       this.torso.add(arm.up, arm.fore, arm.hand);
-      if (arm.sleeve) this.torso.add(arm.sleeve);
     }
 
     // ================= props ============================================
@@ -508,6 +531,41 @@ export class WargaActor3D {
       }
     }
 
+    // ---- v4 secondary motion (user review: whole scenes read as
+    // still images) — every warga pose carries small continuous
+    // life on the ambient-gated clock t: a weight-shift sway under
+    // everything, a gesturing hand + nod for talk, working fingers
+    // for tie, a calling pulse for shout, a carried-load bob for
+    // hold. Amplitudes stay small: life, not pantomime. ----
+    const seed = (s.blink ?? 1) * 1.37;
+    this.torso.rotation.z = Math.sin(t * 0.8 + seed) * 0.014;
+    switch (s.pose) {
+      case "talk":
+        hR.y += Math.sin(t * 2.6 + seed) * 0.050;
+        hR.z += Math.sin(t * 2.6 + seed + 0.8) * 0.035;
+        headPitch += Math.sin(t * 2.6 + seed + 0.3) * 0.025;
+        break;
+      case "hold":
+        hL.y += Math.sin(t * 1.9 + seed) * 0.014;
+        hR.y += Math.sin(t * 1.9 + seed) * 0.014;
+        break;
+      case "point":
+        hR.z += Math.sin(t * 1.4 + seed) * 0.012;
+        headPitch += Math.sin(t * 0.9 + seed) * 0.010;
+        break;
+      case "tie":
+        hL.x += Math.sin(t * 3.2 + seed) * 0.012; hL.z += Math.cos(t * 3.2 + seed) * 0.012;
+        hR.x += Math.sin(t * 3.2 + seed + 2.1) * 0.012; hR.z += Math.cos(t * 3.2 + seed + 2.1) * 0.012;
+        headPitch += Math.sin(t * 1.6 + seed) * 0.015;
+        break;
+      case "shout":
+        headPitch += Math.sin(t * 2.8 + seed) * 0.020;
+        break;
+      default:
+        headYaw += Math.sin(t * 0.45 + seed) * 0.035;
+        break;
+    }
+
     this.group.position.set(s.x, s.y ?? 0, s.z);
     this.group.rotation.y = s.yaw;
     this.torso.position.y = waistY + breath;
@@ -529,6 +587,9 @@ export class WargaActor3D {
     this.poseArm(this.armR, shR, hR);
     this.basinG.visible = s.pose === "hold" && this.variant === "sari";
     this.basketG.visible = s.pose === "hold" && this.variant === "roni";
+    // the carried load sways gently with the bearer's steps/breath
+    this.basinG.rotation.z = Math.sin(t * 1.7 + (s.blink ?? 1) * 1.37) * 0.06;
+    this.basketG.rotation.z = Math.sin(t * 1.7 + (s.blink ?? 1) * 1.37) * 0.06;
 
     // ---- legs ----------------------------------------------------------
     // cloth variants: the sarong/dress volume hangs from the torso to

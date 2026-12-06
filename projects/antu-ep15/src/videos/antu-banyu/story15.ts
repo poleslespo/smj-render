@@ -334,6 +334,22 @@ const SARI_MARKET = { x: -9.6, z: -27.4 };
 const RONI_MARKET = { x: -17.8, z: -27.4 };
 const SARI_STAIRS = { x: -15.0, z: -5.4 };   // foot of Rizal's house stairs, ground level
 const RIZAL_STAIRS = { x: -14.2, z: -5.2 };
+// v4: the rebuilt stairs (rworld v4) — step centres/tops for Rizal's
+// house, and Sari's posts ON the flight. The old staging put her at
+// the stair FOOT while the beat says she stops ON the stairs, and
+// L09 popped Rizal in beside her (user review, defects 5 + 7).
+const STAIR_ZS = [-9.62, -9.07, -8.52, -7.97, -7.42, -6.87, -6.32];
+const STAIR_YS = [2.08, 1.76, 1.44, 1.12, 0.80, 0.48, 0.16];
+const STAIR_Y = (z: number): number => {
+  if (z >= -6.0) return 0;
+  if (z < STAIR_ZS[0]) return STAIR_YS[0];
+  let best = 0, bd = 1e9;
+  STAIR_ZS.forEach((sz, i) => { const d = Math.abs(z - sz); if (d < bd) { bd = d; best = i; } });
+  return STAIR_YS[best];
+};
+const SARI_STEP = { x: -15.0, z: -8.52, y: 1.44 };  // stopped ON the stairs, by the slime
+const SARI_BACK = { x: -15.0, z: -9.07, y: 1.76 };  // one step up, recoiled
+const SARI_FOOT = { x: -15.3, z: -5.6, y: 0 };      // run down to the yard for the laugh
 const RIZAL_JETTY = { x: 5.9, z: 9.5 };      // deck y 0.55
 const LEMAN_JETTY = { x: 6.4, z: 8.2 };
 const LEMAN_SHOUT = { x: 6.2, z: 8.0 };      // shouting across the water
@@ -343,9 +359,22 @@ const LEMAN_JETTY2 = { x: 6.45, z: 5.6 };
 const JETTY_Y = 0.55;
 /** the line, S2 geometry (rod tip forward over the water); the bead
  *  rides it per line — 0.72 at rest, sliding away as the Antu Banyu
- *  walks the end under the water (L19–L21). */
-const lineS2 = (bead: number): EpStage15["line"] =>
-  ({ from: [3.55, 1.85, 32.2], to: [3.68, 0.03, 33.05], bead });
+ *  walks the end under the water (L19–L21).
+ *  v4 (user review, defect 8): the line now starts ON THE ROD TIP.
+ *  The rod stands in Rizal's raised hands (world hand
+ *  (3.38, 0.71, 30.42), tip ≈ (3.18, 1.13, 32.52) through the
+ *  lean/hold transforms) — the old `from` floated 0.66 m above the
+ *  real tip, so rod and line visibly parted company. The water end
+ *  sways gently with the current and the bead trembles with the
+ *  line's life; both freeze with the ambient clock in the hening. */
+const lineS2 = (bead: number, f: number): EpStage15["line"] => {
+  const t = ambT15(f);
+  return {
+    from: [3.20, 1.16, 32.50],
+    to: [3.68 + Math.sin(t * 1.3) * 0.05, 0.03, 33.05 + Math.cos(t * 1.05) * 0.05],
+    bead: bead + (Math.sin(t * 1.7) * 0.6 + Math.sin(t * 2.9) * 0.4) * 0.012,
+  };
+};
 /** the line while Rizal leans over the side (L23–L25, S3 geometry). */
 const lineLean = (bead: number): EpStage15["line"] =>
   ({ from: [3.62, 1.4, 31.5], to: [3.55, 0.1, 31.0], bead });
@@ -402,20 +431,39 @@ export const stageAt15 = (f: number): EpStage15 => {
       st.sari = WG(SARI_MARKET.x, SARI_MARKET.z, -0.9, "hold", { blink: 9 });
       st.roni = WG(RONI_MARKET.x, RONI_MARKET.z, 0.75, "hold", { blink: 3 });
       break;
-    case 6: // L07: SIANG — Sari stops on the stairs: thick SLIME on a step
-      st.sari = WG(SARI_STAIRS.x, SARI_STAIRS.z, Math.PI, "stand", { headPitch: 0.25, blink: 9 });
+    case 6: // L07: SIANG — Sari stops ON THE STAIRS (v4: on a step,
+      // by the slime — the old staging left her at the stair FOOT)
+      st.sari = WG(SARI_STEP.x, SARI_STEP.z, Math.PI, "stand", { y: SARI_STEP.y, headPitch: 0.25, blink: 9 });
       break;
     case 7: { // L08: close on the slime — wet and fishy on a stair dry since morning
       if (sub === 0) {
-        st.sari = WG(SARI_STAIRS.x, SARI_STAIRS.z, Math.PI, "point", { headPitch: 0.3, blink: 9 });
-      } else { // she recoils from the smell
-        st.sari = WG(SARI_STAIRS.x, SARI_STAIRS.z - 0.5, Math.PI, "stand", { headYaw: 0.3, headPitch: -0.05, blink: 9 });
+        st.sari = WG(SARI_STEP.x, SARI_STEP.z, Math.PI, "point", { y: SARI_STEP.y, headPitch: 0.3, blink: 9 });
+      } else { // she recoils from the smell — v4: she STEPS BACK up
+        // one step, seen moving (the old version cut-jumped 0.5 m)
+        const k = Math.min(1, u * 1.5);
+        const w = walkTo(SARI_STEP.x, SARI_STEP.z, SARI_BACK.x, SARI_BACK.z, k);
+        st.sari = WG(w.x, w.z, Math.PI, k < 1 ? "walk" : "stand",
+          { y: lerp(SARI_STEP.y, SARI_BACK.y, k), phase: w.phase, headYaw: 0.3, headPitch: -0.05, blink: 9 });
       }
       break;
     }
-    case 8: { // L09: Rizal wipes it, laughing — "paling bekas keong"
-      st.rizal = RZ(RIZAL_STAIRS.x, RIZAL_STAIRS.z, -1.8, sub === 0 ? "laugh" : "stand", { headYaw: 0.2, blink: 5 });
-      st.sari = WG(SARI_STAIRS.x, SARI_STAIRS.z, Math.PI, "stand", { headYaw: -0.3, blink: 9 });
+    case 8: { // L09: Rizal comes DOWN the stairs and wipes it,
+      // laughing — "paling bekas keong". v4 (user review, defect 7):
+      // he ARRIVES on camera — walking down the west lane of the
+      // flight (clear of the east handrail) to the slime step —
+      // while Sari runs down ahead of him to the yard; nobody pops
+      // into place. Sub 1 holds him AT the slime, laughing up at her.
+      if (sub === 0) {
+        const k = Math.min(1, u * 1.3);
+        const w = walkTo(-15.05, -9.40, -15.02, -7.55, k);
+        st.rizal = RZ(w.x, w.z, k < 1 ? w.yaw : 0.3, k < 1 ? "walk" : "stand", { y: STAIR_Y(w.z), phase: w.phase, blink: 5 });
+        const k2 = Math.min(1, u * 1.25);
+        const w2 = walkTo(SARI_BACK.x, SARI_BACK.z, SARI_FOOT.x, SARI_FOOT.z, k2);
+        st.sari = WG(w2.x, w2.z, k2 < 1 ? w2.yaw : 1.22, k2 < 1 ? "walk" : "stand", { y: STAIR_Y(w2.z), phase: w2.phase, blink: 9 });
+      } else {
+        st.rizal = RZ(-15.02, -7.55, 0.3, "laugh", { y: 0.80, headYaw: 0.2, blink: 5 });
+        st.sari = WG(SARI_FOOT.x, SARI_FOOT.z, 1.22, "stand", { headYaw: -0.2, blink: 9 });
+      }
       break;
     }
     case 9: { // L10: at the jetty Rizal KNEELS and ties the RED THREAD (tie pose)
@@ -424,8 +472,14 @@ export const stageAt15 = (f: number): EpStage15 => {
       break;
     }
     case 10: { // L11: Leman ties the last knot himself — "jangan condongkan badanmu"
+      // v4 audit fix: Leman STEPS IN from his L10 post to Rizal's
+      // side (he used to jump 0.4 m between the two lines), then ties
       st.rizal = RZ(RIZAL_JETTY.x, RIZAL_JETTY.z, 0.15, "tie", { y: JETTY_Y, blink: 5 });
-      st.leman = WG(LEMAN_JETTY.x, LEMAN_JETTY.z + 0.4, 0.1, "tie", { y: JETTY_Y, blink: 7 });
+      const kw = Math.min(1, lu * 1.6);
+      const wl = walkTo(LEMAN_JETTY.x, LEMAN_JETTY.z, LEMAN_JETTY.x, LEMAN_JETTY.z + 0.4, kw);
+      st.leman = kw < 1
+        ? WG(wl.x, wl.z, wl.yaw, "walk", { y: JETTY_Y, phase: wl.phase, blink: 7 })
+        : WG(LEMAN_JETTY.x, LEMAN_JETTY.z + 0.4, 0.1, "tie", { y: JETTY_Y, blink: 7 });
       break;
     }
     case 11: { // L12: the perahu pushes off mid-river (hard cut jetty → boat;
@@ -434,16 +488,16 @@ export const stageAt15 = (f: number): EpStage15 => {
       break;
     }
     case 12: // L13: normal river life — two baung up, children at the far bank (S2)
-      st.rizal = RZ(RIZAL_SEAT.x, RIZAL_SEAT.z, -0.10, "holdline", { y: BOAT_Y, headYaw: 0.15, blink: 5 });
-      st.line = lineS2(0.72);
+      st.rizal = RZ(RIZAL_SEAT.x, RIZAL_SEAT.z, -0.10, "holdline", { y: BOAT_Y, headYaw: 0.15, blink: 5, work: 0.18 });
+      st.line = lineS2(0.72, f);
       break;
     case 13: // L14: the signs — surface CALM while the water beneath TURNS
-      st.rizal = RZ(RIZAL_SEAT.x, RIZAL_SEAT.z, -0.10, "holdline", { y: BOAT_Y, headYaw: 0.1, headPitch: 0.15, blink: 5 });
-      st.line = lineS2(0.72);
+      st.rizal = RZ(RIZAL_SEAT.x, RIZAL_SEAT.z, -0.10, "holdline", { y: BOAT_Y, headYaw: 0.1, headPitch: 0.15, blink: 5, work: 0.30 });
+      st.line = lineS2(0.72, f);
       break;
     case 14: // L15: first snag — Rizal pulls gently, smiling, about to win
-      st.rizal = RZ(RIZAL_SEAT.x, RIZAL_SEAT.z, -0.10, "holdline", { y: BOAT_Y, headYaw: 0.2, blink: 5 });
-      st.line = lineS2(0.70);
+      st.rizal = RZ(RIZAL_SEAT.x, RIZAL_SEAT.z, -0.10, "holdline", { y: BOAT_Y, headYaw: 0.2, blink: 5, work: 0.55 });
+      st.line = lineS2(0.70, f);
       break;
     case 15: // L16: FALSE RELIEF — up comes an old root wrapped in slime;
       // he laughs and lifts it high (the root itself is mimed — no
@@ -452,29 +506,32 @@ export const stageAt15 = (f: number): EpStage15 => {
       break;
     case 16: { // L17: "Cuma akar, Wak!" — he shouts to the bank; Leman only STANDS
       if (sub === 0) { // standing in the boat, turned to the jetty (facing −z)
-        st.rizal = RZ(RIZAL_SEAT.x, RIZAL_SEAT.z, Math.PI, "talk", { headYaw: 0.1, blink: 5 });
+        // v4 audit fix: y was missing — his feet sank 0.12 under the
+        // boat floor and his legs pierced the bench
+        st.rizal = RZ(RIZAL_SEAT.x, RIZAL_SEAT.z, Math.PI, "talk", { y: BOAT_Y, headYaw: 0.1, blink: 5 });
       } else { // the cut to the jetty: Leman stands, not laughing
         st.leman = WG(LEMAN_SHOUT.x, LEMAN_SHOUT.z, 0.1, "stand", { y: JETTY_Y, blink: 7 });
       }
       break;
     }
-    case 17: // L18: greed — he casts AGAIN for a bigger fish
-      st.rizal = RZ(RIZAL_SEAT.x, RIZAL_SEAT.z, -0.10, "cast", { y: BOAT_Y, blink: 5 });
+    case 17: // L18: greed — he casts AGAIN for a bigger fish (v4: the
+      // cast is ANIMATED across the line — phase drives the sweep)
+      st.rizal = RZ(RIZAL_SEAT.x, RIZAL_SEAT.z, -0.10, "cast", { y: BOAT_Y, blink: 5, phase: lu });
       break;
     case 18: { // L19: the second snag — BEFORE the hook reaches the bottom;
       // below, unseen by him, a HAND holds the line (glimpsed low)
-      st.rizal = RZ(RIZAL_SEAT.x, RIZAL_SEAT.z, -0.10, "holdline", { y: BOAT_Y, headYaw: 0.1, blink: 5 });
+      st.rizal = RZ(RIZAL_SEAT.x, RIZAL_SEAT.z, -0.10, "holdline", { y: BOAT_Y, headYaw: 0.1, blink: 5, work: 0.80 });
       st.antu = AN(3.8, 33.3, Math.PI, "hand", { hand: [0.12, 0.07, 0.25] });
-      st.line = lineS2(0.80);
+      st.line = lineS2(0.80 + 0.08 * lu, f);
       break;
     }
     case 19: // L20: he pays out line fathom by fathom — PAST his three fathoms
-      st.rizal = RZ(RIZAL_SEAT.x, RIZAL_SEAT.z, -0.10, "holdline", { y: BOAT_Y, headYaw: 0.1, headPitch: 0.12, blink: 5 });
-      st.line = lineS2(0.88);
+      st.rizal = RZ(RIZAL_SEAT.x, RIZAL_SEAT.z, -0.10, "holdline", { y: BOAT_Y, headYaw: 0.1, headPitch: 0.12, blink: 5, work: 0.65 });
+      st.line = lineS2(0.88 + 0.07 * lu, f);
       break;
     case 20: // L21: the RED THREAD slides away — the line's end WALKS under water
-      st.rizal = RZ(RIZAL_SEAT.x, RIZAL_SEAT.z, -0.10, "holdline", { y: BOAT_Y, headYaw: 0.05, headPitch: 0.15, blink: 5 });
-      st.line = lineS2(0.95);
+      st.rizal = RZ(RIZAL_SEAT.x, RIZAL_SEAT.z, -0.10, "holdline", { y: BOAT_Y, headYaw: 0.05, headPitch: 0.15, blink: 5, work: 0.60 });
+      st.line = lineS2(0.95, f);
       break;
     case 21: { // L22: orange sky, the magrib call; Leman SHOUTS for him to come home
       if (sub === 0) { // the boat drifts; the line strains — the lean begins
@@ -511,11 +568,13 @@ export const stageAt15 = (f: number): EpStage15 => {
       break;
     }
     case 25: { // L26: Rizal flings himself to the stern, grabs the KNIFE,
-      // cuts the line with one slash (frozen → cut; Antu gone)
+      // cuts the line with one slash (frozen → cut; Antu gone).
+      // v4: the freeze SHAKES (tremble — he is terrified, not a
+      // statue) and the slash is given its phase so the arm swings.
       if (sub === 0) {
-        st.rizal = RZ(RIZAL_SEAT.x, RIZAL_SEAT.z, -0.10, "frozen", { y: BOAT_Y, headYaw: 0.3, blink: 5 });
+        st.rizal = RZ(RIZAL_SEAT.x, RIZAL_SEAT.z, -0.10, "frozen", { y: BOAT_Y, headYaw: 0.3, blink: 5, tremble: 0.8 });
       } else {
-        st.rizal = RZ(RIZAL_SEAT.x, RIZAL_SEAT.z, -0.10, "cut", { y: BOAT_Y, blink: 5 });
+        st.rizal = RZ(RIZAL_SEAT.x, RIZAL_SEAT.z, -0.10, "cut", { y: BOAT_Y, blink: 5, phase: u });
       }
       break;
     }
@@ -589,8 +648,10 @@ const M_RIZAL = (): Key15["s"] => hold15([-13.4, 1.7, -24.6], [-13.9, 1.3, -28.7
 const M_LEMAN = (): Key15["s"] => hold15([-17.8, 1.7, -25.2], [-15.5, 1.3, -28.9], 42);
 // stilt house (cameras south-east, looking north at the stairs)
 const H_WIDE = (): Key15["s"] => hold15([-11.0, 2.2, -1.5], [-15, 1.6, -8.0], 52);
-const H_SLIME = (): Key15["s"] => hold15([-13.0, 1.5, -3.2], [-15.1, 1.1, -6.1], 40);
-const H_PAIR = (): Key15["s"] => hold15([-12.0, 1.8, -2.5], [-14.6, 1.2, -5.4], 46);
+// v4: retargeted at the REBUILT stairs — the slime now sits on the
+// steps at z −7.97/−7.42 and the pair plays on the flight itself
+const H_SLIME = (): Key15["s"] => hold15([-13.0, 1.5, -3.2], [-15.05, 0.9, -7.45], 40);
+const H_PAIR = (): Key15["s"] => hold15([-12.0, 1.8, -2.5], [-14.8, 1.5, -6.2], 46);
 // jetty (cameras east/south-east, looking north-west at the deck)
 const J_WIDE = (): Key15["s"] => hold15([10.5, 2.2, 16.5], [6.0, 1.0, 8.0], 52);
 const J_TIE = (): Key15["s"] => hold15([8.6, 1.6, 12.5], [6.0, 0.9, 9.5], 42);
@@ -740,14 +801,19 @@ export const dofAt15 = (f: number): { cInf: number; focus: V3 } => {
     const len = Math.hypot(fwd[0], fwd[1], fwd[2]) || 1;
     return { cInf: 3, focus: [c.pos[0] + (fwd[0] / len) * 15, c.pos[1] + (fwd[1] / len) * 15, c.pos[2] + (fwd[2] / len) * 15] };
   }
-  const actors = [st.rizal, st.leman, st.sari, st.roni, st.antu].filter(Boolean) as { x: number; z: number }[];
+  const actors = [st.rizal, st.leman, st.sari, st.roni, st.antu].filter(Boolean) as { x: number; z: number; y?: number }[];
+  // v4: focus on the subject's OWN head plane — the old fixed
+  // headY assumed ground level, so actors standing ON the stairs
+  // (L07–L09) sat ~1.5 m in front of the focus plane
+  const headOf = (a: { y?: number }) => (a.y ?? 0) + (line >= 11 && line <= 26 ? 1.23 : 1.45);
   if (subj === "mid" || actors.length === 0) {
     const xs = actors.map((a) => a.x), zs = actors.map((a) => a.z);
     const mx = xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
     const mz = zs.reduce((a, b) => a + b, 0) / Math.max(1, zs.length);
-    return { cInf: 3.5, focus: [mx, headY, mz] };
+    const my = actors.length ? actors.reduce((s, a) => s + headOf(a), 0) / actors.length : headY;
+    return { cInf: 3.5, focus: [mx, my, mz] };
   }
-  const a = st[subj] as { x: number; z: number } | undefined;
+  const a = st[subj] as { x: number; z: number; y?: number } | undefined;
   if (!a) return { cInf: 3.5, focus: c.look };
-  return { cInf: 3.5, focus: [a.x, headY, a.z] };
+  return { cInf: 3.5, focus: [a.x, headOf(a), a.z] };
 };

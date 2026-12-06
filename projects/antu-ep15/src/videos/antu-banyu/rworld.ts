@@ -111,6 +111,12 @@ export class RiverWorld {
   epCam: { pos: [number, number, number]; look: [number, number, number]; fov: number } | null = null;
   focus: [number, number, number] = [0, 1.2, 10];
   cInf = 4;
+  /** v4: ambient river drift clock (seconds, driven by eworld15) —
+   *  the water texture crawls very slowly so the river is alive in
+   *  every held shot (user review, defect 6). A texture offset
+   *  only: the surface stays glassy-calm as the story demands. */
+  driftT = 0;
+  private waterMat: THREE.MeshStandardMaterial | null = null;
 
   constructor() {
     const R = this.root;
@@ -152,8 +158,8 @@ export class RiverWorld {
     {
       const wt = waterTex();
       wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.repeat.set(6, 4);
-      const water = new THREE.Mesh(new THREE.PlaneGeometry(150, 90),
-        new THREE.MeshStandardMaterial({ map: wt, roughness: 0.30, metalness: 0.05 }));
+      this.waterMat = new THREE.MeshStandardMaterial({ map: wt, roughness: 0.30, metalness: 0.05 });
+      const water = new THREE.Mesh(new THREE.PlaneGeometry(150, 90), this.waterMat);
       water.rotation.x = -Math.PI / 2;
       water.position.set(0, 0, 51);
       water.receiveShadow = true;
@@ -179,10 +185,27 @@ export class RiverWorld {
     // ================= the MARKET (x −24..−6, z −36..−25) ============
     {
       const stall = (x: number, z: number, awn: string) => {
-        // 4 posts + slanted awning + counter + crates of fish
+        // 4 posts + slanted awning + counter + crates of fish.
+        // v4 REWORK (user review — "banyak kayu yang ga nyambung
+        // dengan atap"): the frame must CONNECT. The old posts were
+        // all 2.3 m: the slanted awning left the back posts 0.4 m
+        // SHORT of the slab and the front posts poking THROUGH it.
+        // Now each post's height follows the awning slope so its
+        // top MEETS the underside, purlins run under the slab along
+        // X over the post tops, and sloped side beams tie the post
+        // tops together along Z.
+        const topAt = (pz: number) => 2.45 - Math.sin(0.28) * pz - 0.02;
         for (const [px, pz] of [[-1.5, -1.0], [1.5, -1.0], [-1.5, 1.0], [1.5, 1.0]] as const) {
-          const post = new THREE.CylinderGeometry(0.05, 0.06, 2.3, 8);
-          b.add(post, woodDarkM, new THREE.Matrix4().makeTranslation(x + px, 1.15, z + pz));
+          const h = topAt(pz);
+          const post = new THREE.CylinderGeometry(0.05, 0.06, h, 8);
+          b.add(post, woodDarkM, new THREE.Matrix4().makeTranslation(x + px, h / 2, z + pz));
+        }
+        for (const pz of [-1.0, 1.0]) { // purlins under the awning, along X
+          b.add(boxGeo(V(x - 1.62, topAt(pz) - 0.075, z + pz - 0.05), V(x + 1.62, topAt(pz) + 0.005, z + pz + 0.05), 1), woodDarkM);
+        }
+        for (const px of [-1.5, 1.5]) { // sloped side beams along Z
+          const bm = new THREE.Matrix4().makeRotationX(0.28).setPosition(x + px, 2.39, z);
+          b.add(boxGeo(V(-0.05, -0.045, -1.12), V(0.05, 0.045, 1.12), 1), woodDarkM, bm);
         }
         const awnM = new THREE.Matrix4().makeRotationX(0.28).setPosition(x, 2.45, z);
         b.add(boxGeo(V(-1.9, -0.04, -1.5), V(1.9, 0.04, 1.5), 1), lam("abAwn" + x, () => ({ color: awn })), awnM);
@@ -208,9 +231,13 @@ export class RiverWorld {
       stall(-14.0, -31.0, "#2e6f79");
       stall(-8.5, -30.5, "#c9a83c");
       // the hanging scale at the middle stall (L04's prop, set version)
+      // v4: the beam is shorter and BRACED back to its post — the old
+      // 1 m cantilever read as a block floating in mid-air.
       const hookPost = new THREE.CylinderGeometry(0.04, 0.05, 2.2, 8);
       b.add(hookPost, woodDarkM, new THREE.Matrix4().makeTranslation(-12.2, 1.1, -29.6));
-      b.add(boxGeo(V(-12.2, 2.12, -29.6), V(-11.2, 2.2, -29.5), 1), woodDarkM);
+      b.add(boxGeo(V(-12.2, 2.12, -29.6), V(-11.55, 2.2, -29.5), 1), woodDarkM);
+      const brace = new THREE.CylinderGeometry(0.025, 0.025, 0.85, 6);
+      b.add(brace, woodDarkM, new THREE.Matrix4().makeRotationZ(-0.83).setPosition(-11.9, 1.87, -29.55));
     }
 
     // ================= STILT HOUSES ===================================
@@ -229,29 +256,69 @@ export class RiverWorld {
       b.add(boxGeo(V(x - 0.45, F + 0.12, z + d / 2 - 0.02), V(x + 0.45, F + 1.35, z + d / 2 + 0.02), 1), woodDarkM);
       b.add(boxGeo(V(x + w / 2 - 1.3, F + 0.6, z + d / 2 - 0.02), V(x + w / 2 - 0.5, F + 1.3, z + d / 2 + 0.02), 1),
         lam("abWin" + x, () => ({ color: "#2c3844" })));
-      // roof: two slanted slabs
-      const r1 = new THREE.Matrix4().makeRotationZ(0.0).multiply(new THREE.Matrix4().makeRotationX(0.5)).setPosition(x, F + 2.05, z - d / 4 - 0.3);
-      b.add(boxGeo(V(-w / 2 - 0.4, -0.05, -d / 2 + 0.2), V(w / 2 + 0.4, 0.05, 0.3), 1), roofM, r1);
-      const r2 = new THREE.Matrix4().makeRotationX(-0.5).setPosition(x, F + 2.05, z + d / 4 + 0.3);
-      b.add(boxGeo(V(-w / 2 - 0.4, -0.05, -0.3), V(w / 2 + 0.4, 0.05, d / 2 - 0.2), 1), roofM, r2);
+      // roof: v4 — a true GABLE. The old pair of slabs sloped AWAY
+      // from each other (a butterfly valley): a slot of open sky
+      // over the middle of the house, and the back slab read as a
+      // pale panel floating in the sky from the yard cameras. Now
+      // the ridge runs along X at the house centre, both slabs
+      // slope DOWN to the wall tops, a ridge cap closes the peak,
+      // top plates run along the wall tops, and stepped gable
+      // panels close both ends (each step's top stays under the
+      // slab line at its own depth).
+      const eaveY = F + 1.62, slabL = 2.9;
+      const ridgeY = eaveY + slabL * Math.sin(0.5);
+      for (const sgn of [-1, 1]) {
+        const rm = new THREE.Matrix4().makeRotationX(sgn * 0.5)
+          .setPosition(x, (eaveY + ridgeY) / 2, z + sgn * (slabL / 2) * Math.cos(0.5));
+        b.add(boxGeo(V(-w / 2 - 0.4, -0.06, -slabL / 2), V(w / 2 + 0.4, 0.06, slabL / 2), 1), roofM, rm);
+      }
+      b.add(boxGeo(V(x - w / 2 - 0.42, ridgeY - 0.03, z - 0.13), V(x + w / 2 + 0.42, ridgeY + 0.05, z + 0.13), 1), woodDarkM);
+      b.add(boxGeo(V(x - w / 2, F + 1.53, z - d / 2 - 0.02), V(x + w / 2, F + 1.68, z - d / 2 + 0.10), 1), woodDarkM);
+      b.add(boxGeo(V(x - w / 2, F + 1.53, z + d / 2 - 0.10), V(x + w / 2, F + 1.68, z + d / 2 + 0.02), 1), woodDarkM);
+      for (const sx of [-1, 1]) {
+        const gx = sx < 0 ? x - w / 2 : x + w / 2 - 0.09;
+        b.add(boxGeo(V(gx, F + 1.55, z - d / 2 + 0.12), V(gx + 0.09, F + 1.85, z + d / 2 - 0.12), 1), wallMat);
+        b.add(boxGeo(V(gx, F + 1.85, z - 1.0), V(gx + 0.09, F + 2.38, z + 1.0), 1), wallMat);
+        b.add(boxGeo(V(gx, F + 2.38, z - 0.45), V(gx + 0.09, F + 2.68, z + 0.45), 1), wallMat);
+      }
       // THE STAIRS: wooden steps descending SOUTH from the door to
       // the bank — the slime lives on these (see below).
+      // v4 REBUILD (user review — "tangganya juga ga nyambung"):
+      // the old steps were separate planks with AIR GAPS between
+      // them (0.48 deep on a 0.567 pitch), no stringers, posts
+      // poking through at random heights, a rail ending in mid-air,
+      // and a 0.4 m void between the door and the first step. Now:
+      // a LANDING board bridges floor → first step, the steps
+      // OVERLAP on two STRINGERS running unbroken from the landing
+      // to the ground, and the rail posts land exactly on the rail.
       const steps = big ? 7 : 6;
+      const topY = F + 0.08, botY = 0.16, zTop = z + d / 2 + 0.28, run = 3.3;
+      const sAng = Math.atan2(topY - botY, run);
+      b.add(boxGeo(V(x - 0.55, topY - 0.08, z + d / 2 - 0.06), V(x + 0.55, topY + 0.02, zTop + 0.34), 1), plankM);
       for (let i = 0; i < steps; i++) {
         const t = i / (steps - 1);
-        const sy = F - t * (F - 0.12);
-        const sz = z + d / 2 + 0.4 + t * 3.4;
-        b.add(boxGeo(V(x - 0.55, sy - 0.09, sz - 0.24), V(x + 0.55, sy, sz + 0.24), 1), plankM);
-        if (i % 2 === 0) { // side posts
-          const post = new THREE.CylinderGeometry(0.04, 0.05, 1.0, 8);
-          b.add(post, woodDarkM, new THREE.Matrix4().makeTranslation(x + 0.62, sy + 0.4, sz));
+        const sy = topY - t * (topY - botY);
+        const sz = zTop + t * run;
+        const dep = run / (steps - 1) + 0.10;
+        b.add(boxGeo(V(x - 0.55, sy - 0.09, sz - dep / 2), V(x + 0.55, sy, sz + dep / 2), 1), plankM);
+        if (i % 2 === 0 || i === steps - 1) { // rail posts, footed ON the steps
+          const post = new THREE.CylinderGeometry(0.04, 0.05, 0.85, 8);
+          b.add(post, woodDarkM, new THREE.Matrix4().makeTranslation(x + 0.62, sy + 0.40, sz));
         }
       }
-      // a handrail down the east side of the stairs
-      const rail = new THREE.CylinderGeometry(0.03, 0.03, 4.4, 8);
-      const railM = new THREE.Matrix4().makeRotationX(1.13).setPosition(x + 0.62, F - 0.75, z + d / 2 + 2.1);
+      for (const sx of [-0.50, 0.50]) { // stringers under the steps
+        const sm = new THREE.Matrix4().makeRotationX(sAng)
+          .setPosition(x + sx, (topY + botY) / 2, zTop + run / 2);
+        b.add(boxGeo(V(-0.035, -0.36, -run / 2 - 0.30), V(0.035, -0.10, run / 2 + 0.30), 1), woodDarkM, sm);
+      }
+      // the handrail: parallel to the slope, its ends landing on
+      // the top and bottom posts
+      const railLen = Math.hypot(run, topY - botY) + 0.30;
+      const rail = new THREE.CylinderGeometry(0.03, 0.03, railLen, 8);
+      const railM = new THREE.Matrix4().makeRotationX(Math.atan2(run, -(topY - botY)))
+        .setPosition(x + 0.62, (topY + botY) / 2 + 0.85, zTop + run / 2);
       b.add(rail, woodDarkM, railM);
-      return { stairX: x, stairTopZ: z + d / 2 + 0.4, steps };
+      return { stairX: x, stairTopZ: zTop, steps };
     };
     stiltHouse(-15, -12, 5.4, 4.2, wallM, true);   // Rizal & Sari
     stiltHouse(17, -10, 4.4, 3.6, wall2M, false); // Pak Roni
@@ -298,13 +365,15 @@ export class RiverWorld {
       };
       tree(-26, -20, 1.2); tree(-4, -22, 1.0); tree(11, -20, 1.15); tree(24, -18, 1.05);
       tree(-24, -40, 1.3); tree(2, -42, 1.1); tree(26, -38, 1.25); tree(-30, -8, 0.95);
-      // background houses along the north bank
+      // background houses along the north bank (v4: gable roofs —
+      // the old slabs sloped apart leaving an open slot over the
+      // middle, same butterfly bug as the hero houses)
       for (const [hx, hz, hw] of [[-24, -42, 5], [-6, -43, 6], [8, -42, 5], [22, -41, 6]] as const) {
         b.add(boxGeo(V(hx - hw / 2, 0, hz - 2), V(hx + hw / 2, 2.4, hz + 2), 1), wallM);
-        const rr = new THREE.Matrix4().makeRotationX(0.5).setPosition(hx, 3.0, hz - 1.0);
-        b.add(boxGeo(V(-hw / 2 - 0.3, -0.05, -1.6), V(hw / 2 + 0.3, 0.05, 0.4), 1), roofM, rr);
-        const rr2 = new THREE.Matrix4().makeRotationX(-0.5).setPosition(hx, 3.0, hz + 1.0);
-        b.add(boxGeo(V(-hw / 2 - 0.3, -0.05, -0.4), V(hw / 2 + 0.3, 0.05, 1.6), 1), roofM, rr2);
+        const rr = new THREE.Matrix4().makeRotationX(-0.5).setPosition(hx, 2.95, hz - 1.0);
+        b.add(boxGeo(V(-hw / 2 - 0.3, -0.05, -1.6), V(hw / 2 + 0.3, 0.05, 1.1), 1), roofM, rr);
+        const rr2 = new THREE.Matrix4().makeRotationX(0.5).setPosition(hx, 2.95, hz + 1.0);
+        b.add(boxGeo(V(-hw / 2 - 0.3, -0.05, -1.1), V(hw / 2 + 0.3, 0.05, 1.6), 1), roofM, rr2);
       }
       // grass tufts on the bank
       for (let i = 0; i < 46; i++) {
@@ -350,7 +419,10 @@ export class RiverWorld {
       const wood = new THREE.MeshStandardMaterial({ color: "#6e5136", roughness: 0.9 });
       const woodD = new THREE.MeshStandardMaterial({ color: "#4f3a24", roughness: 0.95 });
       const B = this.boat;
-      const bottom = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.08, 0.94), woodD);
+      // v4: bottom + floor narrowed — their edges sat proud of the
+      // flared hull line and read as stray rectangles at the
+      // waterline (audit find)
+      const bottom = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.08, 0.86), woodD);
       bottom.position.set(0, -0.06, 0); bottom.castShadow = true;
       B.add(bottom);
       // freeboard tuned to the SEATED actor (the Ep.14 rule —
@@ -374,7 +446,7 @@ export class RiverWorld {
         cap.castShadow = true;
         B.add(cap);
       }
-      const floor = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.04, 0.86), woodD);
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.04, 0.80), woodD);
       floor.position.set(0, 0.04, 0);
       B.add(floor);
       for (const bx of [-1.1, 0.75]) { // cross benches (top y 0.625 local)
@@ -382,7 +454,7 @@ export class RiverWorld {
         bench.position.set(bx, 0.60, 0);
         bench.castShadow = true;
         B.add(bench);
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.52, 0.8), woodD);
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.52, 0.72), woodD);
         leg.position.set(bx, 0.32, 0);
         B.add(leg);
       }
@@ -408,11 +480,13 @@ export class RiverWorld {
         m.position.set(x, y, z);
         R.add(m);
       };
-      // on Rizal's house stairs (steps descend z −7.6 → −4.2, y 2.0 → 0.2)
-      blob(-15.15, 1.32, -6.1, 0.16); blob(-14.85, 1.30, -6.0, 0.11);
-      blob(-15.05, 0.78, -5.0, 0.13);
-      // on Roni's stairs
-      blob(17.1, 1.05, -5.6, 0.13); blob(16.9, 0.55, -4.7, 0.10);
+      // on Rizal's house stairs — v4: ON the rebuilt steps (centres
+      // z −9.62…−6.32, tops 2.08…0.16); the old blobs floated in
+      // mid-air beside the old stair line
+      blob(-15.15, 1.125, -7.97, 0.16); blob(-14.85, 1.125, -7.90, 0.11);
+      blob(-15.05, 0.805, -7.42, 0.13);
+      // on Roni's stairs (centres z −7.92…−4.62, tops 2.08…0.16)
+      blob(17.1, 0.933, -5.94, 0.13); blob(16.9, 0.165, -4.62, 0.10);
       // on the jetty planks (key-3's verification point)
       blob(6.25, 0.565, 11.5, 0.15); blob(6.05, 0.565, 11.75, 0.09); blob(6.45, 0.565, 11.3, 0.08);
     }
@@ -451,6 +525,11 @@ export class RiverWorld {
   }
 
   update(_f: number, cam: THREE.PerspectiveCamera, scene: THREE.Scene) {
+    // v4: the slow river drift (see driftT) — a barely-there crawl
+    // of the ripple texture; keeps water shots from reading frozen
+    if (this.waterMat?.map) {
+      this.waterMat.map.offset.set(this.driftT * 0.0008, this.driftT * 0.0005);
+    }
     const c = this.epCam ?? { pos: [0, 2.2, -20] as [number, number, number], look: [0, 1.3, -30] as [number, number, number], fov: 50 };
     cam.position.set(...c.pos); cam.up.set(0, 1, 0); cam.lookAt(...c.look);
     cam.fov = c.fov; cam.near = 0.15; cam.far = 360; cam.updateProjectionMatrix(); cam.updateMatrixWorld();

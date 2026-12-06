@@ -241,6 +241,18 @@ export class AntuEpisodeWorld {
     if (swirl) swirl.rotation.z = t * 0.45;
     this.swirlA.rotation.y = t * 0.45;
     this.swirlB.rotation.y = -t * 0.6;
+    // ---- v4 ambient life: the river drifts and the hero boat
+    // rides the water (user review, defect 6 — boat shots read as
+    // stills). The bob ramps to ZERO across the hening → jumpscare
+    // span (L24–L25) so the locked S3 staging stays exact, and
+    // eases back in afterwards. ----
+    this.set.driftT = t;
+    const ramp = (a: number, b: number) => Math.max(0, Math.min(1, (f - a) / Math.max(1, b - a)));
+    const bobK = (1 - ramp(LB[23] - 20, LB[23])) * ramp(LE[24], LE[24] + 20);
+    const boat = this.set.boat;
+    boat.position.y = 0.06 + Math.sin(t * 1.15) * 0.008 * bobK;
+    boat.rotation.z = Math.sin(t * 0.8) * 0.005 * bobK;
+    boat.rotation.x = Math.sin(t * 0.95 + 1) * 0.004 * bobK;
     // ---- subject fill: off the primary subject's shoulder, camera-side;
     // DIM on the hening/jumpscare lines (the S3 still's fillI 2.1 — the
     // default would bleach the slime-wet face flat) ----
