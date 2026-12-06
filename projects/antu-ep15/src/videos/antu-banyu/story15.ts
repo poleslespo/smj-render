@@ -600,6 +600,7 @@ const J_LEMAN = (): Key15["s"] => hold15([8.8, 1.7, 11.0], [6.4, 1.2, 8.2], 44);
 // so both faces only read from the X axis in profile — S3's east post)
 const D_WIDE = (): Key15["s"] => hold15([8.8, 2.3, 38.6], [3.0, 1.05, 30.4], 50); // S2 post
 const D_CLOSE = (): Key15["s"] => hold15([5.6, 1.7, 34.0], [3.25, 1.2, 30.3], 42); // 4.4 m: the first post (6.9 m) left Rizal at ~25% frame height — too wide for the most-used boat camera (10 sub-shots)
+const D_FLING = (): Key15["s"] => hold15([6.0, 1.8, 34.6], [3.25, 1.1, 30.05], 44); // L26a ONLY (v2 fix): D_CLOSE pulled back — the D_JUMP post (S3 EXACT) frames the LEAN, not the upright recoil: at "frozen" Rizal's head sits ~19° off-axis, outside its narrow portrait frame (v1: near-black empty shot, only an arm at the edge). Same east/south-east family, Rizal centred, boat + water in frame
 const D_SIDE = (): Key15["s"] => hold15([7.6, 1.5, 30.5], [3.25, 1.1, 30.2], 46);
 const D_HAND = (): Key15["s"] => hold15([5.9, 1.0, 34.6], [3.7, 0.2, 33.05], 38); // line entry + hand, closer (2.7 m) so the long nails read; y 1.0 (never below 0.3 over the water)
 const D_PASS = (): Key15["s"] => hold15([12.5, 2.6, 33.0], [4.0, 1.0, 22.0], 55); // push-off wide: hero boat + moored perahu + jetty
@@ -661,7 +662,7 @@ const KEYS15: Key15[] = [
   S15(22, 1, D_JUMP()),  // L23b HOLD: the jumpscare post, ghostless (hening pre-set)
   S15(23, 0, D_JUMP()),  // L24 HENING: one locked shot, no ripple, no wind
   S15(24, 0, D_JUMP()),  // L25 S3 EXACT: the jumpscare frame
-  S15(25, 0, D_JUMP()),  // L26a Rizal flings himself upright (same post, ghost gone)
+  S15(25, 0, D_FLING()), // L26a Rizal flings himself upright — D_FLING (v2 fix, was D_JUMP: Rizal out of frame)
   S15(25, 1, D_CLOSE()), // L26b the knife slash — one cut
   S15(26, 0, D_SOUTH()), // L27a MALAM: rowing hard, jetty lamp ahead
   S15(26, 1, D_ROW()),   // L27b never looking back
