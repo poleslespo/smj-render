@@ -846,6 +846,7 @@ export const dofAt16 = (f: number): { cInf: number; focus: V3 } => {
   if (line === 28 && sub === 0) return { cInf: 3.5, focus: [19.6, 0.85, -11] }; // L29a: the new page
   if (line === 29 && sub === 0) return { cInf: 3.5, focus: [-5.6, 1.3, -3.4] }; // L30a = S4
   if (line === 32 && sub === 0) return { cInf: 3.5, focus: [19.2, 0.85, -11.1] }; // L33a: the ledger
+  if (line === 32 && sub === 1) return { cInf: 3, focus: [19.35, 1.45, -11.1] }; // L33b: office wide — focus ON Dewi+Joko (was "none" → 15 m default → whole final shot soft; v2 defect class)
   const st = stageAt16(f);
   const subj = DOF_SUB_OVR[line + ":" + sub] ?? DOF_SUBJ[line] ?? "mid";
   // head height: standing actors ~1.45 above their floor, seated ~1.1

@@ -308,30 +308,33 @@ function jokoScenePose(rig: Rig, f: number) {
   morph(rig, "blink", sceneBlink(f));
 }
 
-const TorchRig: React.FC<{ rig: Rig }> = ({ rig }) => {
-  useEffect(() => {
-    const hand = rig.bones.get("hand_R") as (THREE.Bone & { __torch?: THREE.Group }) | undefined;
-    if (!hand || hand.__torch) return;
-    jokoScenePose(rig, 0);
-    const torch = new THREE.Group();
-    const matBody = new THREE.MeshStandardMaterial({ color: "#26282b", roughness: 0.45, metalness: 0.35 });
-    const matHead = new THREE.MeshStandardMaterial({ color: "#9aa0a3", roughness: 0.35, metalness: 0.6 });
-    const matLens = new THREE.MeshStandardMaterial({ color: "#fff3c4", emissive: "#ffedb0", emissiveIntensity: 0.35, roughness: 0.4 });
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.17, 16), matBody);
-    body.position.set(0, -0.045, 0);
-    const headM = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.023, 0.045, 16), matHead);
-    headM.position.set(0, 0.0625, 0);
-    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.023, 0.004, 16), matLens);
-    lens.position.set(0, 0.086, 0);
-    torch.add(body, headM, lens);
-    torch.position.set(-0.27, 1.16, 0.50); // the fitted grip spot (CastStills Flashlight)
-    rig.group.add(torch);
-    rig.group.updateMatrixWorld(true);
-    hand.attach(torch);
-    hand.__torch = torch;
-  }, [rig]);
-  return null;
-};
+// Attach the flashlight to the hand_R bone ONCE, synchronously in the
+// comp body (the same level where poses are applied — an earlier
+// useEffect version never fired inside the R3F tree under Remotion's
+// on-demand frameloop, and the torch silently never appeared).
+// The attach is computed at the frame-0 grip pose; the caller re-applies
+// the real frame pose afterwards, and the torch rides the hand rigidly.
+function ensureTorch(rig: Rig) {
+  const hand = rig.bones.get("hand_R") as (THREE.Bone & { __torch?: THREE.Group }) | undefined;
+  if (!hand || hand.__torch) return;
+  jokoScenePose(rig, 0);
+  const torch = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.17, 16),
+    new THREE.MeshStandardMaterial({ color: "#26282b", roughness: 0.45, metalness: 0.35 }));
+  body.position.set(0, -0.045, 0);
+  const headM = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.023, 0.045, 16),
+    new THREE.MeshStandardMaterial({ color: "#9aa0a3", roughness: 0.35, metalness: 0.6 }));
+  headM.position.set(0, 0.0625, 0);
+  const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.023, 0.004, 16),
+    new THREE.MeshStandardMaterial({ color: "#fff3c4", emissive: "#ffedb0", emissiveIntensity: 0.35, roughness: 0.4 }));
+  lens.position.set(0, 0.086, 0);
+  torch.add(body, headM, lens);
+  torch.position.set(-0.27, 1.16, 0.50); // the fitted grip spot (CastStills Flashlight)
+  rig.group.add(torch);
+  rig.group.updateMatrixWorld(true);
+  hand.attach(torch);
+  hand.__torch = torch;
+}
 
 // Same episode light rig as Lights, minus the ground disc (the room
 // set brings its own floor).
@@ -403,8 +406,12 @@ export const CastBlinkScene: React.FC = () => {
   const rigs = useRigs(["joko"], 900);
   const rig = rigs?.[0] ?? null;
   if (rig) {
+    ensureTorch(rig);
     jokoScenePose(rig, frame);
-    rig.group.position.set(0.02 * Math.sin((frame * Math.PI * 2) / 210 + 0.5), 0, 0);
+    // shifted right + turned a touch toward his right: at this
+    // framing the extended grip arm otherwise leaves the frame
+    rig.group.position.set(0.14 + 0.02 * Math.sin((frame * Math.PI * 2) / 210 + 0.5), 0, 0);
+    rig.group.rotation.y = 0.12;
   }
   return (
     <AbsoluteFill style={{ backgroundColor: "#aebfab" }}>
@@ -413,7 +420,6 @@ export const CastBlinkScene: React.FC = () => {
         <SceneLights />
         <RoomSet />
         {rig && <primitive object={rig.group} />}
-        {rig && <TorchRig rig={rig} />}
         <CamRig cam={CAM_SCENE} />
         <Post />
       </ThreeCanvas>
