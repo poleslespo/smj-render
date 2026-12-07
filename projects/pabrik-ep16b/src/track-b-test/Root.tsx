@@ -1,0 +1,15 @@
+import React from "react";
+import { Composition } from "remotion";
+import { BaseStills, BaseProbe, BaseProof } from "./Test";
+import { CastStills, CastGroup, CastBlink } from "./Cast";
+
+export const TrackBRoot: React.FC = () => (
+  <>
+    <Composition id="BaseStills" component={BaseStills} durationInFrames={11} fps={30} width={720} height={1280} />
+    <Composition id="BaseProbe" component={BaseProbe} durationInFrames={24} fps={30} width={720} height={1280} />
+    <Composition id="BaseProof" component={BaseProof} durationInFrames={120} fps={30} width={720} height={1280} />
+    <Composition id="CastStills" component={CastStills} durationInFrames={8} fps={30} width={720} height={1280} />
+    <Composition id="CastGroup" component={CastGroup} durationInFrames={1} fps={30} width={1280} height={720} />
+    <Composition id="CastBlink" component={CastBlink} durationInFrames={90} fps={30} width={720} height={1280} />
+  </>
+);
