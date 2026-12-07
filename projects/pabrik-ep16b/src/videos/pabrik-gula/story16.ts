@@ -429,60 +429,76 @@ export const stageAt16 = (f: number): EpStage16 => {
       // cut to the padlocked, sealed panel (montage beat; no actors)
       break;
     case 1: // L02: the warga theory, plain talk in bright daylight
-      st.joko = JK(JOKO_YARD.x, JOKO_YARD.z, -1.45, "stand", { headYaw: 0.2, blink: 5 });
+      // (v4 motion pass: Joko LISTENS with slow nods — a fixed
+      // headYaw also disables the stand head-sway, so nod via
+      // headPitch and let the sway live)
+      st.joko = JK(JOKO_YARD.x, JOKO_YARD.z, -1.45, "stand", { headPitch: 0.05 + 0.09 * Math.sin(lu * 9.4), blink: 5 });
       st.karso = WG(KARSO_YARD.x, KARSO_YARD.z, 1.65, "talk", { headYaw: -0.1, blink: 7 });
-      st.sopir = WG(SOPIR_YARD.x, SOPIR_YARD.z, -1.9, "stand", { blink: 3 });
+      st.sopir = WG(SOPIR_YARD.x, SOPIR_YARD.z, -0.85, "stand", { blink: 3 });
       break;
     case 2: // L03: milling-season morning WIDE — trucks queue, the
-      // hall roars NORMALLY, life everywhere
-      st.joko = JK(JOKO_YARD.x, JOKO_YARD.z, -1.45, "stand", { headYaw: 0.2, blink: 5 });
+      // hall roars NORMALLY, life everywhere (v4: Sopir turned
+      // INTO the group — he was laughing at the truck's back)
+      st.joko = JK(JOKO_YARD.x, JOKO_YARD.z, -1.45, "stand", { headPitch: 0.06, blink: 5 });
       st.karso = WG(KARSO_YARD.x, KARSO_YARD.z, 1.65, "stand", { blink: 7 });
-      st.sopir = WG(SOPIR_YARD.x, SOPIR_YARD.z, -1.9, "laugh", { blink: 3 });
+      st.sopir = WG(SOPIR_YARD.x, SOPIR_YARD.z, -0.85, "laugh", { blink: 3 });
       break;
     case 3: // L04: Joko LAUGHS the story off at Karso
       // (solo close-up: he turns to the crowd, yaw −0.9, so his
       // face — not his back — reads from the south cameras)
       st.joko = JK(JOKO_YARD.x, JOKO_YARD.z, sub === 0 ? -1.45 : -0.9, "laugh", { blink: 5 });
       st.karso = WG(KARSO_YARD.x, KARSO_YARD.z, 1.65, "stand", { blink: 7 });
-      st.sopir = WG(SOPIR_YARD.x, SOPIR_YARD.z, -1.9, "laugh", { blink: 3 });
+      st.sopir = WG(SOPIR_YARD.x, SOPIR_YARD.z, -0.85, "laugh", { blink: 3 });
       break;
-    case 4: // L05: Karso's rule, unexplained — two-shot
-      st.joko = JK(JOKO_YARD.x, JOKO_YARD.z, -1.45, "stand", { headYaw: 0.35, blink: 5 });
+    case 4: // L05: Karso's rule, unexplained — two-shot (v4:
+      // Joko's fixed stare replaced by a slow listening nod)
+      st.joko = JK(JOKO_YARD.x, JOKO_YARD.z, -1.45, "stand", { headPitch: 0.05 + 0.08 * Math.sin(lu * 7.0), blink: 5 });
       st.karso = WG(KARSO_YARD.x, KARSO_YARD.z, 1.65, "talk", { headYaw: -0.1, blink: 7 });
       break;
     case 5: // L06: THE CHALLENGE — S1 EXACT (Joko, chin up)
       st.joko = JK(JOKO_YARD.x, JOKO_YARD.z, sub === 0 ? -1.45 : -0.9, "talk", { headYaw: 0.2, blink: 5 });
       st.karso = WG(KARSO_YARD.x, KARSO_YARD.z, 1.65, "talk", { headYaw: -0.1, blink: 7 });
-      st.sopir = WG(SOPIR_YARD.x, SOPIR_YARD.z, -1.9, "laugh", { blink: 3 });
+      st.sopir = WG(SOPIR_YARD.x, SOPIR_YARD.z, -0.85, "laugh", { blink: 3 });
       break;
-    case 6: // L07: noon — the DRIVER laughs from his cab
-      st.sopir = WG(SOPIR_YARD.x, SOPIR_YARD.z, -1.9, "laugh", { blink: 3 });
-      st.joko = JK(JOKO_YARD.x, JOKO_YARD.z, -1.45, "stand", { headYaw: -0.4, blink: 5 });
+    case 6: // L07: noon — the DRIVER laughs from his cab (v4
+      // eyeline fix: the laugh is AT Joko's challenge, so Sopir
+      // faces the pair (−0.85, was −1.9 = at the truck) and Joko
+      // TURNS to the laughing driver (2.35 — Sopir is behind his
+      // Karso-facing stance; a head turn cannot reach him))
+      st.sopir = WG(SOPIR_YARD.x, SOPIR_YARD.z, -0.85, "laugh", { headYaw: -0.15, blink: 3 });
+      st.joko = JK(JOKO_YARD.x, JOKO_YARD.z, 2.35, "stand", { headYaw: 0.15, blink: 5 });
       st.karso = WG(KARSO_YARD.x, KARSO_YARD.z, 1.65, "stand", { blink: 7 });
       break;
     case 7: // L08: the office — Dewi shows Joko the LOGBOOK (its last
-      // page is the DAY shift's; the book planted as a clue)
-      st.dewi = WG(DEWI_OFFICE.x, DEWI_OFFICE.z, -0.60, "hold", { headPitch: 0.16, blink: 7 });
-      st.joko = JK(JOKO_OFFICE.x, JOKO_OFFICE.z, 2.53, "stand", { headYaw: -0.2, headPitch: 0.15, blink: 5 });
+      // page is the DAY shift's; the book planted as a clue) (v4
+      // motion: Dewi TURNS the book toward Joko across the line;
+      // Joko leans in to look, then back)
+      st.dewi = WG(DEWI_OFFICE.x, DEWI_OFFICE.z, -0.60 + 0.14 * Math.sin(lu * Math.PI), "hold", { headPitch: 0.16, blink: 7 });
+      st.joko = JK(JOKO_OFFICE.x, JOKO_OFFICE.z, 2.53, "stand", { headYaw: -0.2, headPitch: 0.15 + 0.12 * Math.sin(lu * Math.PI), blink: 5 });
       break;
     case 8: // L09: Joko flips the book's pages, smiling — "buku kok
-      // bisa seram" (the flip is mimed — see the header note)
-      st.dewi = WG(DEWI_OFFICE.x, DEWI_OFFICE.z, -0.60, "hold", { headPitch: 0.16, blink: 7 });
+      // bisa seram" (the flip is mimed — see the header note) (v4
+      // motion: Dewi looks DOWN at the book, then UP at Joko as
+      // he laughs it off)
+      st.dewi = WG(DEWI_OFFICE.x, DEWI_OFFICE.z, -0.60, "hold", { headPitch: sub === 0 ? 0.24 : 0.02, blink: 7 });
       st.joko = JK(JOKO_OFFICE.x, JOKO_OFFICE.z, 2.53, sub === 0 ? "talk" : "laugh", { headPitch: 0.1, blink: 5 });
       break;
     case 9: // L10: the shutdown — machine by machine the line winds
-      // DOWN (spin easing to 0) until the factory is silent
-      st.joko = JK(-3.5, -2.5, Math.PI, "stand", { headPitch: 0.1, blink: 5 });
+      // DOWN (spin easing to 0) until the factory is silent (v4
+      // motion: Joko's head PANS along the line as it stops)
+      st.joko = JK(-3.5, -2.5, Math.PI, "stand", { headYaw: -0.3 + 0.6 * lu, headPitch: 0.1, blink: 5 });
       break;
     case 10: // L11: THE SEALING — S2 EXACT (Joko padlocks the main
-      // panel; Dewi signs the paper seal across its door)
-      st.joko = JK(JOKO_PANEL.x, JOKO_PANEL.z, Math.PI, "seal", { headPitch: 0.24, blink: 5 });
+      // panel; Dewi signs the paper seal across its door) (v4:
+      // Joko leans in to inspect the seal mid-line)
+      st.joko = JK(JOKO_PANEL.x, JOKO_PANEL.z, Math.PI, "seal", { headPitch: 0.24 + 0.10 * Math.sin(lu * Math.PI), blink: 5 });
       st.dewi = WG(DEWI_PANEL.x, DEWI_PANEL.z, Math.PI - 0.18, "sign", { blink: 7 });
       break;
     case 11: // L12: Karso at the panel-room door, last word before
-      // going home — "apa pun yang bunyi, jangan disahut"
+      // going home — "apa pun yang bunyi, jangan disahut" (v4:
+      // Joko TURNS his head from the panel to Karso as he speaks)
       st.karso = WG(KARSO_LAST.x, KARSO_LAST.z, 2.39, "talk", { headYaw: -0.1, blink: 7 });
-      st.joko = JK(11.0, -10.4, -0.76, "stand", { headYaw: 0.1, blink: 5 });
+      st.joko = JK(11.0, -10.4, -0.76, "stand", { headYaw: -0.3 + 0.4 * Math.min(1, lu * 2.2), blink: 5 });
       break;
     case 12: { // L13: night — Joko's ROUND begins, torch swinging low
       // (one continuous walk across the line, so it never jumps at
@@ -493,18 +509,21 @@ export const stageAt16 = (f: number): EpStage16 => {
     }
     case 13: // L14: FALSE RELIEF — at ten he checks the seal: INTACT
       if (sub === 0) {
-        st.joko = JK(JOKO_PANEL.x, JOKO_PANEL.z, Math.PI, "seal", { headPitch: 0.24, blink: 5 });
+        st.joko = JK(JOKO_PANEL.x, JOKO_PANEL.z, Math.PI, "seal", { headPitch: 0.24 + 0.10 * Math.sin(u * Math.PI), blink: 5 });
       } else { // a small laugh, back to the post
         st.joko = JK(11.2, -10.6, 0.8, "laugh", { blink: 5 });
       }
       break;
     case 14: // L15: the first sign, smelled not seen — fresh BAGASSE
-      // scent; Joko stops mid-yard, frowning toward the hall
-      st.joko = JK(2, 10, Math.PI, "stand", { headYaw: 0.1, headPitch: 0.12, blink: 5 });
+      // scent; Joko stops mid-yard, frowning toward the hall (v4
+      // motion: he SNIFFS — short head dips under a line envelope
+      // — and his gaze drifts toward the hall)
+      st.joko = JK(2, 10, Math.PI, "stand", { headYaw: 0.1 + 0.18 * Math.sin(lu * Math.PI * 2), headPitch: 0.12 + 0.13 * Math.sin(f * 0.55) * Math.max(0, Math.sin(lu * Math.PI)), blink: 5 });
       break;
     case 15: // L16: from inside the dark hall (he is outside its
-      // door): a slow CREAK, like a roller beginning to turn
-      st.joko = JK(3, 4, Math.PI, "torch", { headYaw: 0.1, blink: 5 });
+      // door): a slow CREAK, like a roller beginning to turn (v4
+      // motion: his head turns/tilts toward the door, listening)
+      st.joko = JK(3, 4, Math.PI, "torch", { headYaw: 0.1 + 0.25 * Math.min(1, lu * 1.8), headPitch: 0.05 + 0.10 * Math.min(1, lu * 1.8), blink: 5 });
       break;
     case 16: // L17: Joko shakes his head at the hall door — "paling
       // ban berjalan bergeser" — talking himself down (the head
@@ -521,7 +540,7 @@ export const stageAt16 = (f: number): EpStage16 => {
         const w = polyWalk(RUN19, u);
         st.joko = JK(w.x, w.z, w.yaw, "run", { phase: w.phase, blink: 5 });
       } else {
-        st.joko = JK(JOKO_PANEL.x, JOKO_PANEL.z, Math.PI, "seal", { headPitch: 0.24, blink: 5 });
+        st.joko = JK(JOKO_PANEL.x, JOKO_PANEL.z, Math.PI, "seal", { headPitch: 0.24 + 0.10 * Math.sin(u * Math.PI), blink: 5 });
       }
       break;
     }
@@ -531,7 +550,8 @@ export const stageAt16 = (f: number): EpStage16 => {
       break;
     case 20: // L21: he almost answers — Karso's words return; both
       // hands CLAMP over his mouth (cover pose). He does not answer.
-      st.joko = JK(JOKO_DOORWAY.x, JOKO_DOORWAY.z, -Math.PI / 2, "cover", { blink: 5 });
+      // (v4: the held statue now SHIVERS — tremble, as in L20)
+      st.joko = JK(JOKO_DOORWAY.x, JOKO_DOORWAY.z, -Math.PI / 2, "cover", { tremble: 0.4, blink: 5 });
       break;
     case 21: { // L22: "senter terangkat, ia berjalan ke ruang
       // giling yang ia kunci sendiri" — he walks TO the hall door
@@ -558,24 +578,36 @@ export const stageAt16 = (f: number): EpStage16 => {
         const w = walkTo(3.2, 2.5, 0.4, -0.4, u);
         st.joko = JK(w.x, w.z, w.yaw, "walk", { phase: w.phase, blink: 5 });
       } else {
-        st.joko = JK(JOKO_ROLLER.x, JOKO_ROLLER.z, 0.62, "torch", { headYaw: -0.35, headPitch: -0.04, blink: 5 });
+        // v4 RESTAGE (user catch #2): Joko faces the ROLLER and
+        // the platform beyond it (yaw −2.35, back 3/4 to camera)
+        // — he is LOOKING at what will appear, not posing at the
+        // viewer. One continuous facing across L23b→L24→L25.
+        st.joko = JK(JOKO_ROLLER.x, JOKO_ROLLER.z, -2.35, "torch", { headYaw: -0.35, headPitch: -0.04, blink: 5 });
         st.fillI = 2.6;
       }
       break;
     }
     case 23: { // L24 HENING — one locked shot: the torch beam on the
       // FROZEN GIANT ROLLER; no sound remains. NO overseer yet;
-      // all ambient motion frozen by swayAt16.
-      st.joko = JK(JOKO_ROLLER.x, JOKO_ROLLER.z, 0.62, "torch", { headYaw: -0.35, headPitch: -0.04, blink: 5 });
+      // all ambient motion frozen by swayAt16. (v4: Joko's body
+      // turns the last fraction toward the platform, −2.55, head
+      // −0.35 → his gaze rests at ≈ −2.9, the overseer's bearing)
+      st.joko = JK(JOKO_ROLLER.x, JOKO_ROLLER.z, -2.55, "torch", { headYaw: -0.35, headPitch: -0.04, blink: 5 });
       st.fillI = 2.6;
       break;
     }
-    case 24: { // L25 JUMPSCARE — S3/JUMPSCARE16 EXACT: the giant
-      // roller ROARS into motion beside Joko's face and the Dutch
-      // overseer is ALREADY standing on the platform, hand on the
-      // rail, staring down + sting + camera jolt.
-      st.joko = JK(JOKO_ROLLER.x, JOKO_ROLLER.z, 0.62, "frozen", { headYaw: -0.35, headPitch: -0.04, blink: 5 });
-      st.pengawas = PG(-5.2, -14.55, 0.12, "rail", { y: 3.05, headPitch: 0.34 });
+    case 24: { // L25 JUMPSCARE — the giant roller ROARS into
+      // motion beside Joko's face and the Dutch overseer is
+      // ALREADY standing on the platform, hand on the rail,
+      // staring down + sting + camera jolt. (v4 RESTAGE: same
+      // facing as the hening — Joko's back 3/4 to camera, head
+      // tipped UP at the platform (headPitch −0.12); the ghost
+      // faces JOKO dead-on: bearing ghost→Joko = 0.175. The
+      // viewer reads it over Joko's shoulder: he sees it, it
+      // menaces him. Mechanics unchanged: appearance + sting +
+      // jolt still land exactly at f3189.)
+      st.joko = JK(JOKO_ROLLER.x, JOKO_ROLLER.z, -2.55, "frozen", { headYaw: -0.35, headPitch: -0.12, blink: 5 });
+      st.pengawas = PG(-5.2, -14.55, 0.175, "rail", { y: 3.05, headPitch: 0.34 });
       st.fillI = 2.6;
       break;
     }
@@ -604,45 +636,110 @@ export const stageAt16 = (f: number): EpStage16 => {
       // ALL AT ONCE just before the subuh call (staged OUTSIDE the
       // post — the hut is a closed box; see the header note)
       if (sub === 0) {
-        st.joko = JK(16.2, 22.2, Math.PI, "stand", { headPitch: 0.1, blink: 5 });
+        // v4 motion: he LISTENS at the post — head scanning the
+        // yard slowly while the roar works on
+        st.joko = JK(16.2, 22.2, Math.PI, "stand", { headYaw: 0.25 * Math.sin(f * 0.045), headPitch: 0.1, blink: 5 });
       }
       break;
     case 27: // L28: morning — Dewi checks the seal: INTACT — but the
       // roller is WARM and bagasse is scattered fresh
+      // v4 REBUILD (user catch #3): she no longer statues — sub 0
+      // she WALKS straight to the panel (approach along her final
+      // facing, yaw π, so no snap) and puts both hands UP to the
+      // seal; sub 1 she WALKS to the roller and lays her pointing
+      // hand over it ("rol hangat"). The walk also carries her
+      // arms clear of the skirt silhouette that swallowed them.
       if (sub === 0) {
-        st.dewi = WG(JOKO_PANEL.x, JOKO_PANEL.z, Math.PI, "stand", { headPitch: 0.3, blink: 7 });
+        if (u < 0.45) {
+          const w = walkTo(11.35, -8.6, JOKO_PANEL.x, JOKO_PANEL.z, Math.min(1, u / 0.45));
+          st.dewi = WG(w.x, w.z, w.yaw, "walk", { phase: w.phase, blink: 7 });
+        } else {
+          st.dewi = WG(JOKO_PANEL.x, JOKO_PANEL.z, Math.PI, "seal", { headPitch: 0.3, blink: 7 });
+        }
       } else {
-        st.dewi = WG(-3.0, -3.0, -2.36, "point", { headPitch: 0.1, blink: 7 });
+        if (u < 0.5) {
+          const w = walkTo(-1.2, -1.6, -3.0, -3.0, Math.min(1, u / 0.5));
+          st.dewi = WG(w.x, w.z, w.yaw, "walk", { phase: w.phase, blink: 7 });
+        } else {
+          st.dewi = WG(-3.0, -3.0, -2.36, "point", { headPitch: 0.1, blink: 7 });
+        }
       }
       break;
     case 28: // L29: the office — the logbook lies OPEN: a NEW PAGE in
       // old spelling (the page prop on the desk; Dewi points at it)
-      st.dewi = WG(DEWI_OFFICE.x, DEWI_OFFICE.z, -0.60, sub === 0 ? "stand" : "point", { headPitch: 0.3, blink: 7 });
-      st.joko = JK(JOKO_OFFICE.x, JOKO_OFFICE.z, 2.53, "stand", { headYaw: -0.15, headPitch: 0.2, blink: 5 });
+      // v4 motion: sub 0 Dewi bends over the page reading, then
+      // lifts her head to Joko; Joko leans in over the page, then
+      // looks up at her; sub 1 she POINTS, he follows to her face
+      if (sub === 0) {
+        st.dewi = WG(DEWI_OFFICE.x, DEWI_OFFICE.z, -0.60, "stand", { headPitch: 0.34 - 0.30 * Math.min(1, u * 1.6), blink: 7 });
+        st.joko = JK(JOKO_OFFICE.x, JOKO_OFFICE.z, 2.53, "stand", { headYaw: -0.15, headPitch: 0.20 + 0.16 * Math.sin(u * Math.PI), blink: 5 });
+      } else {
+        st.dewi = WG(DEWI_OFFICE.x, DEWI_OFFICE.z, -0.60, "point", { headPitch: 0.3, blink: 7 });
+        st.joko = JK(JOKO_OFFICE.x, JOKO_OFFICE.z, 2.53, "stand", { headYaw: -0.15 + 0.15 * Math.min(1, u * 1.6), headPitch: 0.36 - 0.30 * Math.min(1, u * 1.6), blink: 5 });
+      }
       break;
     case 29: // L30: the page's tonnage MATCHES the bagasse on the
-      // floor — S4 EXACT (Dewi holds the book by the warm roller)
-      st.dewi = WG(-5.6, -3.4, 1.85, "hold", { headPitch: 0.22, blink: 7 });
-      st.joko = JK(-3.9, -2.8, -1.9, "stand", { headYaw: -0.2, headPitch: 0.18, blink: 5 });
-      st.karso = WG(-7.0, -3.3, 0.6, "talk", { headYaw: -0.1, blink: 3 });
+      // floor — S4 (Dewi holds the book by the warm roller) (v4:
+      // eyeline — Karso now faces the PAIR (yaw 1.45, was 0.6 =
+      // at the camera); he is not the speaker on this line, so he
+      // LOOKS at the page with them (stand, head down) and only
+      // talks on L31. Motion — Joko STEPS IN to the book along
+      // his final facing (no snap); Dewi reads, then looks up)
+      st.dewi = WG(-5.6, -3.4, 1.85, "hold", { headPitch: sub === 0 ? 0.22 + 0.08 * Math.sin(lu * Math.PI) : 0.30 - 0.18 * Math.min(1, u * 1.5), blink: 7 });
+      if (sub === 0 && u < 0.5) {
+        const w = walkTo(-2.86, -2.44, -3.9, -2.8, Math.min(1, u / 0.5));
+        st.joko = JK(w.x, w.z, w.yaw, "walk", { phase: w.phase, blink: 5 });
+      } else {
+        st.joko = JK(-3.9, -2.8, -1.9, "stand", { headYaw: 0.17, headPitch: 0.18, blink: 5 });
+      }
+      st.karso = WG(-7.0, -3.3, 1.45, "stand", { headPitch: 0.25, blink: 3 });
       break;
     case 30: // L31: Karso explains — "itu shift mereka, mengikuti
       // jadwal giling zaman dulu; yang memanggilmu mandornya"
-      st.dewi = WG(-5.6, -3.4, 1.85, "hold", { headPitch: 0.22, blink: 7 });
-      st.joko = JK(-3.9, -2.8, -1.9, "stand", { headYaw: -0.2, headPitch: 0.18, blink: 5 });
-      st.karso = WG(-7.0, -3.3, 0.6, "talk", { headYaw: -0.1, blink: 3 });
+      // (v4: Karso faces the pair (1.45); Dewi — who had her back
+      // to him — TURNS right around to the speaker across sub 0
+      // (1.85 → 4.64 ≡ −1.64, his bearing from her); Joko's head
+      // is on Karso (+0.17 from his Dewi-facing stance))
+      if (sub === 0) {
+        st.dewi = WG(-5.6, -3.4, 1.85 + (4.64 - 1.85) * smooth(Math.min(1, u / 0.55)), "hold", { headPitch: 0.22, blink: 7 });
+      } else {
+        st.dewi = WG(-5.6, -3.4, -1.64, "hold", { headPitch: 0.22, blink: 7 });
+      }
+      st.joko = JK(-3.9, -2.8, -1.9, "stand", { headYaw: 0.17, headPitch: 0.18, blink: 5 });
+      st.karso = WG(-7.0, -3.3, 1.45, "talk", { headYaw: -0.1, blink: 3 });
       break;
     case 31: // L32: CONVERSION AS ACTION — another evening, Joko
       // seals the panel again, now as acknowledgment, not challenge
-      st.joko = JK(JOKO_PANEL.x, JOKO_PANEL.z, Math.PI, "seal", { headPitch: 0.24, blink: 5 });
-      st.dewi = WG(DEWI_PANEL.x, DEWI_PANEL.z, Math.PI - 0.18, "sign", { blink: 7 });
+      // (v4 motion: sub 0 Joko WALKS to the panel along his final
+      // facing (yaw π, no snap) and seals; then leans in to check
+      // his own work. Dewi signs — her writing arm already moves)
+      if (sub === 0 && u < 0.45) {
+        const w = walkTo(11.35, -8.7, JOKO_PANEL.x, JOKO_PANEL.z, Math.min(1, u / 0.45));
+        st.joko = JK(w.x, w.z, w.yaw, "walk", { phase: w.phase, blink: 5 });
+      } else {
+        st.joko = JK(JOKO_PANEL.x, JOKO_PANEL.z, Math.PI, "seal", { headPitch: 0.24 + 0.10 * Math.min(1, Math.max(0, (u - 0.45) / 0.55)), blink: 5 });
+      }
+      st.dewi = WG(DEWI_PANEL.x, DEWI_PANEL.z, Math.PI - 0.18, "sign", { headPitch: 0.15, blink: 7 });
       break;
     case 32: // L33: RESIDUE — the page stays in the official book on
       // the office desk; no one dares tear it out (close on the
       // closed ledger, morning light; then the office wide)
       if (sub === 1) {
-        st.dewi = WG(DEWI_OFFICE.x, DEWI_OFFICE.z, -0.60, "stand", { headPitch: 0.1, blink: 7 });
-        st.joko = JK(JOKO_OFFICE.x, JOKO_OFFICE.z, 2.53, "stand", { headYaw: -0.15, blink: 5 });
+        // v4 motion: Dewi WALKS in to the desk from the cabinet
+        // side and settles facing Joko over the book; Joko is
+        // already there, his head following book → Dewi
+        if (u < 0.4) {
+          const w = walkTo(20.2, -12.9, DEWI_OFFICE.x, DEWI_OFFICE.z, Math.min(1, u / 0.4));
+          st.dewi = WG(w.x, w.z, w.yaw, "walk", { phase: w.phase, blink: 7 });
+        } else {
+          st.dewi = WG(DEWI_OFFICE.x, DEWI_OFFICE.z, -0.60, "stand", { headPitch: 0.1, blink: 7 });
+        }
+        // Joko does NOT walk here: the walk pose carries his lit
+        // torch, whose beam pooled on the desk in the morning
+        // office (smoke f-4498). He is already at the desk —
+        // his head follows the BOOK, then lifts to Dewi as she
+        // arrives (headYaw −0.28 → 0 = gaze on her final spot)
+        st.joko = JK(JOKO_OFFICE.x, JOKO_OFFICE.z, 2.53, "stand", { headYaw: -0.28 + 0.28 * Math.min(1, u * 1.5), headPitch: 0.22 - 0.14 * Math.min(1, u * 1.5), blink: 5 });
       }
       break;
   }

@@ -4,7 +4,11 @@
 // Euler sets on the probe-verified base armature (Character.tsx
 // conventions: limb flexion = rotation.x NEGATIVE = forward; knee =
 // rotation.x positive; finger flexion = local x, sign −1; arm
-// outward = L +z / R −z). Each pose reproduces the old joko3d /
+// outward = L −z / R +z — PROBE-VERIFIED 7 Dec (v4 fix): the old
+// note here claimed the opposite and poses written from it folded
+// the arms across the belly — invisible from behind, the
+// "armless Joko" defect the user caught on the L20 door shot).
+// Each pose reproduces the old joko3d /
 // warga16 / pengawas3d hand-target semantics (seal = both hands UP
 // at the panel, torch = the proven grip pose, cover = both hands
 // clamped over the mouth, rail = the overseer's hand forward-down).
@@ -134,7 +138,7 @@ export class GlbActor {
       rot(rig, `upper_arm_${side}`, ux, 0, uz);
       rot(rig, `forearm_${side}`, fx, 0, 0);
     };
-    const standArms = () => { arm("L", -0.04, 0.05, -0.14); arm("R", -0.04, -0.05, -0.14); };
+    const standArms = () => { arm("L", -0.04, -0.10, -0.14); arm("R", -0.04, 0.10, -0.14); };
     standArms();
     morph(rig, "neutral", ghost ? 0 : 1);
 
@@ -148,8 +152,8 @@ export class GlbActor {
       rot(rig, "shin_R", sA * Math.max(0, Math.sin(p + Math.PI - 2.1)), 0, 0);
       rot(rig, "foot_L", 0.26 * sn, 0, 0);
       rot(rig, "foot_R", -0.26 * sn, 0, 0);
-      arm("L", aA * sn, 0.05, run ? -0.55 - 0.2 * cs : -0.22 - 0.10 * cs);
-      arm("R", -aA * sn, -0.05, run ? -0.55 + 0.2 * cs : -0.22 + 0.10 * cs);
+      arm("L", aA * sn, -0.08, run ? -0.55 - 0.2 * cs : -0.22 - 0.10 * cs);
+      arm("R", -aA * sn, 0.08, run ? -0.55 + 0.2 * cs : -0.22 + 0.10 * cs);
       this.group.position.y = (s.y ?? 0) - (run ? 0.026 : 0.018) * Math.abs(cs);
       lean = run ? 0.15 : 0.03;
       headPitch = 0.05;
@@ -161,7 +165,7 @@ export class GlbActor {
         if (this.kind === "joko") {
           // the round: torch in the right hand, swinging low (grip
           // curl, swing halved on the torch side)
-          rot(rig, "upper_arm_R", -0.19 * Math.sin(ph * Math.PI * 2), 0, -0.05);
+          rot(rig, "upper_arm_R", -0.19 * Math.sin(ph * Math.PI * 2), 0, 0.05);
           rot(rig, "forearm_R", -0.30, 0, 0);
           curlHand(rig, "R", 0.55, 0.7, "x", -1, 0.45);
         }
@@ -179,14 +183,14 @@ export class GlbActor {
         this.group.position.y = (s.y ?? 0) + bob * (big ? 0.016 : 0.010);
         lean = big ? -0.09 : -0.05;
         headPitch = (big ? -0.22 : -0.15) + Math.sin(t * hz) * 0.04;
-        arm("L", -0.10, 0.16, -0.30);
-        if (big) arm("R", -0.35, -0.10, -0.75); // hand toward the belly
-        else arm("R", -0.16, -0.16, -0.35);
+        arm("L", -0.10, -0.16, -0.30);
+        if (big) arm("R", -0.35, 0.10, -0.75); // hand toward the belly
+        else arm("R", -0.16, 0.16, -0.35);
         break;
       }
       case "talk": {
-        arm("R", -0.30, -0.06, -0.95 + Math.sin(t * 6) * 0.06);
-        arm("L", -0.06, 0.05, -0.25);
+        arm("R", -0.30, 0.06, -0.95 + Math.sin(t * 6) * 0.06);
+        arm("L", -0.06, -0.05, -0.25);
         lean = 0.04;
         headPitch = s.headPitch ?? 0.0;
         morph(rig, "neutral", 0.25);
@@ -194,8 +198,8 @@ export class GlbActor {
         break;
       }
       case "point": {
-        arm("R", -1.30, -0.04, -0.12);
-        arm("L", -0.04, 0.05, -0.14);
+        arm("R", -1.30, 0.04, -0.12);
+        arm("L", -0.04, -0.05, -0.14);
         headPitch = s.headPitch ?? 0.08;
         // pointing hand: index straight, the rest curled (rot()
         // replaces, so set every finger's net angle directly)
@@ -238,10 +242,10 @@ export class GlbActor {
       case "torch": {
         // the proven grip pose (PIPELINE BASE v2): forearm forward,
         // hand rolled so the flexion arc wraps the flashlight
-        arm("R", -0.55, -0.06, -1.05);
+        arm("R", -0.55, 0.06, -1.05);
         rot(rig, "hand_R", 0, 1.35, 0);
         curlHand(rig, "R", 1.0, 1.2, "x", -1, 0.5);
-        arm("L", -0.06, 0.06, -0.25);
+        arm("L", -0.06, -0.06, -0.25);
         lean = 0.07;
         break;
       }
@@ -258,8 +262,8 @@ export class GlbActor {
       case "frozen": {
         // the startle: flung upright, torch arm jerking up, the
         // other arm half-out, eyes wide (scared morph)
-        arm("L", -0.15, 0.55, -0.30);
-        arm("R", -0.50, -0.30, -0.90);
+        arm("L", -0.15, -0.55, -0.30);
+        arm("R", -0.50, 0.30, -0.90);
         curlHand(rig, "R", 0.55, 0.7, "x", -1, 0.45);
         lean = -0.07;
         headPitch = s.headPitch ?? -0.10;
@@ -271,8 +275,8 @@ export class GlbActor {
         // the overseer: right hand forward-down on the platform
         // rail, left arm straight at his side, chin down (headPitch
         // comes from the state). No breath, no morph, no sway.
-        arm("R", -0.50, -0.03, -0.35);
-        arm("L", -0.03, 0.03, -0.06);
+        arm("R", -0.50, 0.03, -0.35);
+        arm("L", -0.03, -0.03, -0.06);
         lean = 0.04;
         break;
       }
