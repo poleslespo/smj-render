@@ -1,7 +1,7 @@
 import React from "react";
 import { Composition } from "remotion";
 import { BaseStills, BaseProbe, BaseProof } from "./Test";
-import { CastStills, CastGroup, CastBlink } from "./Cast";
+import { CastStills, CastGroup, CastBlink, CastBlinkScene } from "./Cast";
 
 export const TrackBRoot: React.FC = () => (
   <>
@@ -11,5 +11,6 @@ export const TrackBRoot: React.FC = () => (
     <Composition id="CastStills" component={CastStills} durationInFrames={8} fps={30} width={720} height={1280} />
     <Composition id="CastGroup" component={CastGroup} durationInFrames={1} fps={30} width={1280} height={720} />
     <Composition id="CastBlink" component={CastBlink} durationInFrames={90} fps={30} width={720} height={1280} />
+    <Composition id="CastBlinkScene" component={CastBlinkScene} durationInFrames={180} fps={30} width={720} height={1280} />
   </>
 );

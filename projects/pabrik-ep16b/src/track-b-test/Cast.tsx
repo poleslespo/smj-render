@@ -261,6 +261,166 @@ export const CastBlink: React.FC = () => {
   );
 };
 
+// ------------------------------------------------------------ blink scene proof
+// The frozen face close-up (CastBlink) measures clean yet reads as
+// screen flicker to the user: two oversized eye discs toggling on an
+// otherwise frozen stare. The fair test is blinking inside normal
+// moving footage — Joko at MEDIUM shot in a plain room corner, head
+// turning, weight shifting, breathing, the flashlight raised once —
+// with blinks at a natural rate (~1 per 2.7 s) on a SOFT curve
+// (close 4f -> hold 2f -> open 4f). The flashlight is ATTACHED to the
+// hand_R bone (three.js attach at the frame-0 grip pose), so it rides
+// the arm rigidly when the arm raises — a static scene prop would
+// detach from the fist mid-gesture.
+const smooth01 = (t: number) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
+function track(keys: [number, number][], f: number): number {
+  if (f <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) {
+    if (f <= keys[i][0]) {
+      const [f0, v0] = keys[i - 1]; const [f1, v1] = keys[i];
+      return v0 + (v1 - v0) * smooth01((f - f0) / (f1 - f0));
+    }
+  }
+  return keys[keys.length - 1][1];
+}
+
+function sceneBlink(f: number): number {
+  const soft = (t: number) => (t < 4 ? smooth01(t / 4) : t < 6 ? 1 : t < 10 ? 1 - smooth01((t - 6) / 4) : 0);
+  if (f >= 48 && f < 58) return soft(f - 48);
+  if (f >= 128 && f < 138) return soft(f - 128);
+  return 0;
+}
+
+function jokoScenePose(rig: Rig, f: number) {
+  resetPose(rig);
+  const raise = track([[0, 0], [100, 0], [124, 1], [148, 1], [170, 0], [180, 0]], f);
+  rot(rig, "upper_arm_R", -0.55 - 0.38 * raise, 0, 0.06);
+  rot(rig, "forearm_R", -1.05 + 0.35 * raise, 0, 0);
+  rot(rig, "hand_R", 0, 1.35, 0);
+  curlHand(rig, "R", 1.0, 1.2, "x", -1, 0.5);
+  rot(rig, "forearm_L", -0.14, 0, 0);
+  const yaw = track([[0, 0], [28, 0], [58, 0.30], [88, 0.30], [112, 0.06], [138, -0.20], [164, -0.20], [180, -0.05]], f);
+  const pitch = track([[0, 0.02], [95, 0.02], [120, 0.10], [148, 0.10], [170, 0.03], [180, 0.02]], f);
+  rot(rig, "neck", pitch * 0.4, yaw * 0.4, 0);
+  rot(rig, "head", pitch, yaw, 0);
+  rot(rig, "chest", 0.012 * Math.sin((f * Math.PI * 2) / 72), 0, 0.018 * Math.sin((f * Math.PI * 2) / 210 + 0.5));
+  morph(rig, "neutral", 1);
+  morph(rig, "blink", sceneBlink(f));
+}
+
+const TorchRig: React.FC<{ rig: Rig }> = ({ rig }) => {
+  useEffect(() => {
+    const hand = rig.bones.get("hand_R") as (THREE.Bone & { __torch?: THREE.Group }) | undefined;
+    if (!hand || hand.__torch) return;
+    jokoScenePose(rig, 0);
+    const torch = new THREE.Group();
+    const matBody = new THREE.MeshStandardMaterial({ color: "#26282b", roughness: 0.45, metalness: 0.35 });
+    const matHead = new THREE.MeshStandardMaterial({ color: "#9aa0a3", roughness: 0.35, metalness: 0.6 });
+    const matLens = new THREE.MeshStandardMaterial({ color: "#fff3c4", emissive: "#ffedb0", emissiveIntensity: 0.35, roughness: 0.4 });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.17, 16), matBody);
+    body.position.set(0, -0.045, 0);
+    const headM = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.023, 0.045, 16), matHead);
+    headM.position.set(0, 0.0625, 0);
+    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.023, 0.004, 16), matLens);
+    lens.position.set(0, 0.086, 0);
+    torch.add(body, headM, lens);
+    torch.position.set(-0.27, 1.16, 0.50); // the fitted grip spot (CastStills Flashlight)
+    rig.group.add(torch);
+    rig.group.updateMatrixWorld(true);
+    hand.attach(torch);
+    hand.__torch = torch;
+  }, [rig]);
+  return null;
+};
+
+// Same episode light rig as Lights, minus the ground disc (the room
+// set brings its own floor).
+const SceneLights: React.FC = () => (
+  <>
+    <color attach="background" args={["#aebfab"]} />
+    <hemisphereLight args={["#ffedd8", "#5f5040", 0.45]} />
+    <directionalLight position={[3.2, 3.4, 1.4]} intensity={1.15} color="#ffc182" />
+    <directionalLight position={[-2.5, 2.0, -2.0]} intensity={0.35} color="#b9c8de" />
+    <directionalLight position={[0, 1.6, 4.2]} intensity={0.75} color="#e9edf4" />
+  </>
+);
+
+// Plain room corner: warm plaster back wall, a lit window, a door —
+// enough set for the shot to read as a place, nothing to steal focus.
+const RoomSet: React.FC = () => (
+  <group>
+    <mesh rotation-x={-Math.PI / 2} position={[0, 0, 1.5]}>
+      <planeGeometry args={[14, 14]} />
+      <meshStandardMaterial color="#77694f" roughness={1} />
+    </mesh>
+    <mesh position={[0, 1.6, -0.72]}>
+      <boxGeometry args={[9, 3.2, 0.1]} />
+      <meshStandardMaterial color="#b3a58e" roughness={0.95} />
+    </mesh>
+    <mesh position={[0, 0.06, -0.665]}>
+      <boxGeometry args={[9, 0.12, 0.02]} />
+      <meshStandardMaterial color="#5d4c38" roughness={0.8} />
+    </mesh>
+    <group position={[0.15, 2.02, -0.66]}>
+      <mesh>
+        <boxGeometry args={[0.62, 0.90, 0.05]} />
+        <meshStandardMaterial color="#4c3d2c" roughness={0.7} />
+      </mesh>
+      <mesh position={[0, 0, 0.03]}>
+        <planeGeometry args={[0.50, 0.78]} />
+        <meshStandardMaterial color="#d7e6ee" emissive="#cfe2ee" emissiveIntensity={0.55} roughness={0.4} />
+      </mesh>
+      <mesh position={[0, 0, 0.036]}>
+        <boxGeometry args={[0.04, 0.78, 0.01]} />
+        <meshStandardMaterial color="#4c3d2c" roughness={0.7} />
+      </mesh>
+      <mesh position={[0, 0, 0.036]}>
+        <boxGeometry args={[0.50, 0.04, 0.01]} />
+        <meshStandardMaterial color="#4c3d2c" roughness={0.7} />
+      </mesh>
+    </group>
+    <group position={[-0.55, 1.07, -0.68]}>
+      <mesh>
+        <boxGeometry args={[0.66, 2.14, 0.06]} />
+        <meshStandardMaterial color="#5d4c38" roughness={0.8} />
+      </mesh>
+      <mesh position={[0, 0, 0.02]}>
+        <boxGeometry args={[0.54, 2.02, 0.03]} />
+        <meshStandardMaterial color="#77563a" roughness={0.85} />
+      </mesh>
+      <mesh position={[0.20, -0.05, 0.05]}>
+        <sphereGeometry args={[0.028, 12, 10]} />
+        <meshStandardMaterial color="#9aa0a3" roughness={0.35} metalness={0.6} />
+      </mesh>
+    </group>
+  </group>
+);
+
+const CAM_SCENE: CamDef = { pos: [0.45, 1.45, 2.25], tgt: [0, 1.24, 0], fov: 38 };
+
+export const CastBlinkScene: React.FC = () => {
+  const frame = useCurrentFrame();
+  const rigs = useRigs(["joko"], 900);
+  const rig = rigs?.[0] ?? null;
+  if (rig) {
+    jokoScenePose(rig, frame);
+    rig.group.position.set(0.02 * Math.sin((frame * Math.PI * 2) / 210 + 0.5), 0, 0);
+  }
+  return (
+    <AbsoluteFill style={{ backgroundColor: "#aebfab" }}>
+      <ThreeCanvas width={720} height={1280} camera={{ fov: CAM_SCENE.fov, position: CAM_SCENE.pos }}
+        gl={{ antialias: false, powerPreference: "high-performance", toneMappingExposure: 1.06 }}>
+        <SceneLights />
+        <RoomSet />
+        {rig && <primitive object={rig.group} />}
+        {rig && <TorchRig rig={rig} />}
+        <CamRig cam={CAM_SCENE} />
+        <Post />
+      </ThreeCanvas>
+    </AbsoluteFill>
+  );
+};
+
 const GROUP_X: Record<CharName, number> = { karso: -1.02, joko: -0.34, dewi: 0.34, sopir: 1.02 };
 
 export const CastGroup: React.FC = () => {
