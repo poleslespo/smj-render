@@ -395,7 +395,7 @@ const CORR_W = (): Key17["s"] => hold17(A3(-19.8, 0.9, 1.7), A3(0, -0.9, 1.3), 4
 const CORR_PAIR = (): Key17["s"] => hold17(A3(-2.65, 1.7, 1.6), A3(-2.65, -1.1, 1.3), 42); // B5 profile two-shot
 const CORR_DOOR = (s: number): Key17["s"] => hold17(A3(s - 1.6, 1.35, 1.55), A3(s, -2.3, 1.35), 40);
 const CORR_NORTH = (s: number): Key17["s"] => hold17(A3(s + 0.4, -1.95, 1.6), A3(s - 0.6, 1.2, 1.3), 44);
-const INSERT_CAM = (): Key17["s"] => hold17(A3(17.7, 2.0, 1.5), A3(17.95, -2.34, 1.4), 56);
+const INSERT_CAM = (): Key17["s"] => hold17(A3(16.9, 2.0, 1.5), A3(17.2, -2.34, 1.4), 56);
 const STAIR_CAM = (): Key17["s"] => hold17(A3(-13.2, -1.7, 1.7), A3(-19.6, 1.0, 1.5), 46);
 const LAST_WIDE = (): Key17["s"] => hold17(E3(-3.64, 1.7, -1.55), E3(0.46, 1.3, 0.1), 44);
 const LAST_POST_CAM = (): Key17["s"] => hold17(E3(-3.29, 1.62, -0.2), E3(0.66, 1.35, 0), 40);
