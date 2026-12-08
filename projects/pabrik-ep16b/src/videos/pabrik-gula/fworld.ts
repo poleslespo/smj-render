@@ -477,6 +477,13 @@ export class FactoryWorld {
       door.position.set(8.62, 1.05, -8.2);
       door.rotation.y = -0.9;
       R.add(door);
+      // door knob at the free edge (v5 prop sweep: the bare panel
+      // had no handle at all). The door is rotated -0.9 about Y, so
+      // its free edge sits at centre + 0.4·(sin(-0.9), 0, cos(-0.9))
+      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 8),
+        new THREE.MeshStandardMaterial({ color: "#8f959c", roughness: 0.35, metalness: 0.6 }));
+      knob.position.set(8.31, 1.05, -7.95);
+      R.add(knob);
       b.build(R);
       // THE MAIN PANEL: cabinet + textured face on the north wall
       const cab = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.0, 0.32),
@@ -494,6 +501,22 @@ export class FactoryWorld {
       clock.rotation.x = Math.PI / 2;
       clock.position.set(9.3, 2.4, -11.9);
       R.add(clock);
+      // clock rim + hands (v5 prop sweep: the bare disc read as a
+      // wall plate in the L12 wide — no rim, no hands)
+      const clockDark = new THREE.MeshStandardMaterial({ color: "#2c2f34", roughness: 0.5 });
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.018, 8, 24), clockDark);
+      rim.position.set(9.3, 2.4, -11.875);
+      R.add(rim);
+      const hourH = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.095, 0.012), clockDark);
+      hourH.geometry.translate(0, 0.038, 0);
+      hourH.position.set(9.3, 2.4, -11.868);
+      hourH.rotation.z = -0.9;
+      R.add(hourH);
+      const minH = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.14, 0.012), clockDark);
+      minH.geometry.translate(0, 0.058, 0);
+      minH.position.set(9.3, 2.4, -11.868);
+      minH.rotation.z = 2.2;
+      R.add(minH);
       const stool = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 0.42),
         new THREE.MeshStandardMaterial({ color: "#7a5a38", roughness: 0.9 }));
       stool.position.set(9.2, 0.5, -10.6);
@@ -540,12 +563,62 @@ export class FactoryWorld {
         leg.position.set(19.6 + dx, 0.37, -11 + dz);
         R.add(leg);
       }
-      const chair = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 0.44), deskM);
-      chair.position.set(19.6, 0.48, -10.2);
-      R.add(chair);
-      const chairBack = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.55, 0.05), deskM);
-      chairBack.position.set(19.6, 0.82, -10.0);
-      R.add(chairBack);
+      // THE OFFICE CHAIR — rebuilt v5 (user catch on preview v4:
+      // the old seat+back pair had NO LEGS and read as a solid
+      // lectern slab, with Joko standing merged behind it). A real
+      // chair now: four legs, a seat, two back posts and a backrest
+      // panel between them. It also MOVES to the desk's east end
+      // (20.35, -10.15) — clear of Joko's west-end spot (18.7,
+      // -10.6) from the O_WIDE camera, and off Dewi's walk-in path.
+      {
+        const chairG = new THREE.Group();
+        chairG.position.set(20.35, 0, -10.15);
+        chairG.rotation.y = -0.12;
+        const legG = new THREE.BoxGeometry(0.05, 0.46, 0.05);
+        for (const [lx, lz] of [[-0.19, -0.17], [0.19, -0.17], [-0.19, 0.17], [0.19, 0.17]] as const) {
+          const cl = new THREE.Mesh(legG, deskM);
+          cl.position.set(lx, 0.23, lz);
+          chairG.add(cl);
+        }
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.42), deskM);
+        seat.position.set(0, 0.475, 0);
+        seat.castShadow = true;
+        chairG.add(seat);
+        // back posts rise from the rear (south) legs; the backrest
+        // panel hangs between them — open air below the panel, so
+        // the chair reads as a chair from every side
+        for (const lx of [-0.19, 0.19]) {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.56, 0.05), deskM);
+          post.position.set(lx, 0.76, 0.185);
+          chairG.add(post);
+        }
+        const backPanel = new THREE.Mesh(new THREE.BoxGeometry(0.43, 0.30, 0.04), deskM);
+        backPanel.position.set(0, 0.90, 0.185);
+        backPanel.castShadow = true;
+        chairG.add(backPanel);
+        const backSlat = new THREE.Mesh(new THREE.BoxGeometry(0.43, 0.07, 0.035), deskM);
+        backSlat.position.set(0, 0.64, 0.185);
+        chairG.add(backSlat);
+        R.add(chairG);
+      }
+      // a drawer unit under the desk's east end (v5 prop sweep:
+      // legs + top alone read as a bare table) — two drawer fronts
+      // with knobs on its south face
+      {
+        const unit = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.5, 0.66), deskM);
+        unit.position.set(20.02, 0.475, -11.0);
+        R.add(unit);
+        const frontM = new THREE.MeshStandardMaterial({ color: "#7d5f3d", roughness: 0.8 });
+        const knobM = new THREE.MeshStandardMaterial({ color: "#3a3d42", roughness: 0.4, metalness: 0.5 });
+        for (const fy of [0.60, 0.35]) {
+          const front = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.19, 0.015), frontM);
+          front.position.set(20.02, fy, -10.662);
+          R.add(front);
+          const knob = new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 8), knobM);
+          knob.position.set(20.02, fy, -10.64);
+          R.add(knob);
+        }
+      }
       // the closed spare ledger + papers on the desk
       const ledger = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.05, 0.34),
         new THREE.MeshStandardMaterial({ color: "#6e2430", roughness: 0.7 }));
@@ -557,11 +630,25 @@ export class FactoryWorld {
       papers.position.set(20.1, 0.81, -10.9);
       papers.rotation.y = -0.15;
       R.add(papers);
-      // filing cabinet against the north wall
+      // filing cabinet against the north wall — v5 prop sweep:
+      // drawer fronts + handles added (the bare box read as a
+      // plain dark slab behind the desk in every office shot)
       const cab = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.5, 0.45),
         new THREE.MeshStandardMaterial({ color: "#6a7076", roughness: 0.5, metalness: 0.3 }));
       cab.position.set(17.2, 0.75, -13.6);
       R.add(cab);
+      {
+        const drawerM = new THREE.MeshStandardMaterial({ color: "#7a8087", roughness: 0.45, metalness: 0.3 });
+        const handleM = new THREE.MeshStandardMaterial({ color: "#33373c", roughness: 0.4, metalness: 0.5 });
+        for (const dy of [0.30, 0.75, 1.20]) {
+          const front = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.38, 0.018), drawerM);
+          front.position.set(17.2, dy, -13.368);
+          R.add(front);
+          const handle = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.035, 0.03), handleM);
+          handle.position.set(17.2, dy + 0.08, -13.345);
+          R.add(handle);
+        }
+      }
     }
 
     // ================= GUARD POST + GATE ===========================
@@ -579,16 +666,38 @@ export class FactoryWorld {
         new THREE.MeshStandardMaterial({ color: "#c8ccd2", roughness: 0.6 }));
       arm.position.set(19, 1.15, 24);
       R.add(arm);
-      // the yard lamp post by the gate
+      // the yard lamp post by the gate — v5 prop sweep: a lamp
+      // HEAD added (arm + shade + bulb); the bare pole carried the
+      // lampYard light with no visible fixture
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 4.6, 8),
         new THREE.MeshStandardMaterial({ color: "#37414a", roughness: 0.6 }));
       pole.position.set(18, 2.3, 24.6);
       R.add(pole);
+      const lampArm = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.75),
+        new THREE.MeshStandardMaterial({ color: "#37414a", roughness: 0.6 }));
+      lampArm.position.set(18, 4.58, 24.25);
+      R.add(lampArm);
+      const lampShade = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.17, 0.15, 12, 1, true),
+        new THREE.MeshStandardMaterial({ color: "#37414a", roughness: 0.55, side: THREE.DoubleSide }));
+      lampShade.position.set(18, 4.52, 23.92);
+      R.add(lampShade);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8),
+        new THREE.MeshStandardMaterial({ color: "#ffe2b0", roughness: 0.35, emissive: "#8a6a30" }));
+      bulb.position.set(18, 4.46, 23.92);
+      R.add(bulb);
       b.build(R);
       const desk = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.07, 0.6),
         new THREE.MeshStandardMaterial({ color: "#6e5136", roughness: 0.85 }));
       desk.position.set(17.6, 0.74, 20.7);
       R.add(desk);
+      // guard desk legs (v5 prop sweep: the top slab floated at
+      // y 0.74 with nothing under it)
+      for (const [dx, dz] of [[-0.46, -0.22], [0.46, -0.22], [-0.46, 0.22], [0.46, 0.22]] as const) {
+        const gleg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.71, 0.06),
+          new THREE.MeshStandardMaterial({ color: "#6e5136", roughness: 0.85 }));
+        gleg.position.set(17.6 + dx, 0.355, 20.7 + dz);
+        R.add(gleg);
+      }
     }
 
     // ================= CANE TRUCKS (yard queue) ====================
