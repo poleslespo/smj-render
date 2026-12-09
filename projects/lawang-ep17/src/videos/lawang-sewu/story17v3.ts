@@ -14,11 +14,31 @@
 // COLLISION DISCIPLINE (the v2 lesson — the user saw bodies crash
 // through walls while stills-QC passed): every path below was
 // laid out against the measured set geometry (lworld17):
-//  - corridor walk lanes: doors' wall face at rOff −2.05, the
-//    colonnade balustrade face at +2.05, columns reach +2.01.
-//    Dimas works the door lane at −1.15 (0.66 m clear) or the mid
-//    lane at −0.3; the Noni paces at +0.55 (≥1.4 m clear). Actor
-//    half-width ≈ 0.24 — no path comes within 0.4 m of geometry.
+//  - corridor walk lanes: the south wall's structural plane sits
+//    at rOff −2.2 (0.3 thick centred −2.2); its brick wainscot
+//    overlay reaches −2.03 and the PIERS between doors are centred
+//    ON the wall plane, so the pier faces reach −1.845 — NOT the
+//    −2.05 the v3 header claimed. Dimas's v3 door lane at −1.15
+//    put his swinging limbs across the pier faces (the user's
+//    0:39 catch: half his body inside a pier). v4: he works the
+//    round at −0.55 (≥1.05 m clear of the piers, ≥2.3 m from the
+//    colonnade balustrade face at +2.05; columns reach +2.01);
+//    the mid lane −0.3 and the Noni's +0.55 stand as before.
+//    Actor half-width ≈ 0.24 — no path comes within 0.4 m of
+//    geometry.
+//  - the facade's stone base band (y 0..0.9 at z 17.55..17.78)
+//    spans the FULL facade width, entrance included, and the
+//    plaza steps (tops 0.28/0.14) never reach its top: the set's
+//    threshold is unwalkable. v3 sent the B2 tourists THROUGH it
+//    at plaza level (the user's 0:05 catch: a waist-cut torso in
+//    the doorway + a leg through the steps). v4 keeps every plaza
+//    figure on the plaza (z ≥ 19.6, clear of the steps footprint
+//    x −1.8..1.8 / z 17.6..19.0); the busy hall reads in B2b.
+//  - B30 v3 walked Harso from OUTSIDE (1.9, 16.9) through the
+//    door: his line crossed the facade wall plane west of the
+//    opening and the open leaf + bench occluded the rest (the
+//    user's 2:15 catch: a floating head + arm). v4 enters him
+//    from INSIDE the hall, clear of wall, leaf and bench.
 //  - the B4 entrance-door swing and the B30 morning entry path
 //    were checked against the leaves' swept tips (see notes).
 //  - stair paths ride the measured tread profile (stairY).
@@ -222,13 +242,19 @@ export const stageAt17v3 = (f: number): EpStage17v3 => {
   const st: EpStage17v3 = {};
   switch (i) {
     case 0: // B1: the facade, SORE — tourists cross the plaza
-      st.turisa = { ...walkTo(-9, 23.4, -1, 18.6, lu), pose: "walk" };
+      // (v4: turisa's end point moved off the entrance-steps
+      // footprint — at (−1, 18.6) she stood sunk into the step)
+      st.turisa = { ...walkTo(-9, 23.4, -2.4, 20.8, lu), pose: "walk" };
       st.turisb = { ...walkTo(7, 26.4, 1.5, 19.4, lu), pose: "walk" };
       break;
     case 1: // B2: the busy hall — tourists stream in, Dimas guides
       if (sub === 0) {
-        st.turisa = { ...polyWalk([[0.5, 21.5], [0.3, 17.8], [-0.5, 14.5], [-4.5, 13.6]], u), pose: "walk", blink: 3 };
-        st.turisb = { ...polyWalk([[4.5, 22.5], [1.2, 18.5], [2.8, 14.8]], u), pose: "walk", blink: 8 };
+        // v4: the stream stays ON THE PLAZA, approaching the
+        // entrance across open ground (see header: the threshold
+        // geometry is unwalkable). Both paths end clear of the
+        // steps (z ≥ 19.6) and of the flag pole at (0, 21.5).
+        st.turisa = { ...polyWalk([[-6.5, 24.5], [-2.2, 22.0], [-0.7, 19.9]], u), pose: "walk", blink: 3 };
+        st.turisb = { ...polyWalk([[6.8, 25.8], [2.6, 22.4], [1.1, 20.1]], u), pose: "walk", blink: 8 };
       } else {
         st.dimas = { ...walkTo(-1, 13.8, -3.4, 12.9, Math.min(1, u * 1.6)), pose: u < 0.62 ? "walk" : "talk", blink: 5 };
         st.turisa = S(-5.5, 13.2, 2.6, "stand", { blink: 3 });
@@ -271,8 +297,10 @@ export const stageAt17v3 = (f: number): EpStage17v3 => {
       }
       break;
     case 8: // B9: the upper corridor — checking the doors/windows
-      // one by one from the east end (door lane, head to the doors)
-      st.dimas = { ...arcWalk(14, -1.15, 4, lu), pose: "walk", blink: 5, headYaw: -0.42 };
+      // one by one from the east end (v4: lane −0.55, NOT the v3
+      // door lane −1.15 — the piers' faces reach −1.845 and his
+      // limbs swung across them; head still turned to the doors)
+      st.dimas = { ...arcWalk(14, -0.55, 4, lu), pose: "walk", blink: 5, headYaw: -0.42 };
       break;
     case 9: // B10: first sighting — far west, pacing without sound
       st.dimas = SA(4.5, DIMAS_OFF, yawW(4.5), "stand", { blink: 5 });
@@ -390,16 +418,21 @@ export const stageAt17v3 = (f: number): EpStage17v3 => {
       // post by the door, still holding the key bunch
       st.dimas = S(1.9, 14.3, -0.5, "stand", { headPitch: 0.3, tremble: 0.3, blink: 5 });
       {
-        const hw = walkTo(1.9, 16.9, 1.35, 15.3, Math.min(1, lu * 1.5));
-        // walk in facing travel, then turn to face Dimas (a ~48°
-        // turn eased over the last stretch — no snap)
-        const yaw = lu < 0.6 ? hw.yaw : lerpAngle(hw.yaw, 2.64, smooth((lu - 0.6) / 0.3));
+        // v4: Harso enters from INSIDE the hall (from the west,
+        // along the facade wall) — the v3 line from outside
+        // (1.9, 16.9) crossed the wall plane west of the opening
+        // and stacked him behind leaf + bench. The new line stays
+        // ≥1.5 m inside the wall plane and ≥1.9 m clear of the
+        // bench (x 3.5..6.5, z 13.2..13.8); he ends beside Dimas
+        // and turns to face him (final yaw = atan2 toward Dimas).
+        const hw = walkTo(-0.7, 15.9, 1.5, 15.05, Math.min(1, lu * 1.5));
+        const yaw = lu < 0.6 ? hw.yaw : lerpAngle(hw.yaw, 2.65, smooth((lu - 0.6) / 0.3));
         st.harso = { ...hw, pose: lu < 0.66 ? "walk" : "stand", yaw, blink: 7 };
       }
       break;
     case 30: // B31: "Sudah kubilang, dia cuma berjalan…" — the same
-      // words, now a warning
-      st.harso = S(1.35, 15.3, 2.64, "talk", { blink: 7 });
+      // words, now a warning (v4: Harso's post matches his B30 end)
+      st.harso = S(1.5, 15.05, 2.65, "talk", { blink: 7 });
       st.dimas = S(1.9, 14.3, -0.5, "stand", { headPitch: 0.1, blink: 5 });
       break;
     case 31: // B32: midday, from across the street by Tugu Muda,
@@ -456,7 +489,10 @@ const hold = (pos: V3, look: V3, fov = 44): KeyV3["s"] => () => ({ pos, look, fo
 // shared posts (v2-proven set-absolute posts kept where identical)
 const FACADE_WIDE = (): KeyV3["s"] => hold([11, 3.4, 38.4], [-1, 5.8, 16.4], 52);
 const FACADE_MID = (): KeyV3["s"] => hold([6.5, 2.2, 29.4], [0, 3.4, 16.4], 46);
-const PLAZA_DOORS = (): KeyV3["s"] => hold([3.5, 1.8, 26.4], [0, 1.7, 16.6], 44);
+// v4: re-aimed west — the v3 post's narrow portrait frustum lost
+// BOTH plaza tourists for most of B2a once their paths stopped
+// converging on the (unwalkable) doorway
+const PLAZA_DOORS = (): KeyV3["s"] => hold([2.2, 1.9, 27.5], [-0.3, 1.6, 17.8], 44);
 const HALL_DOORS = (): KeyV3["s"] => hold([0.2, 1.8, 11.0], [0, 1.6, 16.8], 46);
 const HALL_WIDE = (): KeyV3["s"] => hold([8.6, 2.6, 7.2], [-3, 1.2, 12.9], 54);
 const CORR_E = (): KeyV3["s"] => hold(A3(19.8, 0.9, 1.7), A3(0, -0.9, 1.3), 46);
