@@ -23,6 +23,7 @@ import { AntuEp15, EP15_FRAMES } from "./videos/antu-banyu/Episode15";
 import { PabrikEp16, EP16_FRAMES } from "./videos/pabrik-gula/Episode16";
 import { PabrikEp16B, EP16B_FRAMES } from "./videos/pabrik-gula/Episode16B";
 import { LawangEp17, EP17_FRAMES } from "./videos/lawang-sewu/Episode17";
+import { LawangEp17v3, EP17V3_FRAMES } from "./videos/lawang-sewu/Episode17v3";
 import { WargaStills, WargaMotion, WARGA_MOTION_FRAMES } from "./videos/organic-test/OrganicTest";
 import { SusterEp10, SusterPreview, PREV_LEN } from "./videos/suster-ngesot/Episode";
 import { TOTAL as EP10_FRAMES } from "./videos/suster-ngesot/timing10";
@@ -57,6 +58,7 @@ export const Root: React.FC = () => (
     <Composition id="PabrikEp16" component={PabrikEp16} durationInFrames={EP16_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="PabrikEp16B" component={PabrikEp16B} durationInFrames={EP16B_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="LawangEp17" component={LawangEp17} durationInFrames={EP17_FRAMES} fps={30} width={1080} height={1920} />
+    <Composition id="LawangEp17v3" component={LawangEp17v3} durationInFrames={EP17V3_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="WargaStills" component={WargaStills} durationInFrames={5} fps={30} width={1080} height={1920} />
     <Composition id="WargaMotion" component={WargaMotion} durationInFrames={WARGA_MOTION_FRAMES} fps={30} width={720} height={1280} />
   </>
