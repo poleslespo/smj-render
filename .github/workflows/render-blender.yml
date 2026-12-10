@@ -1,0 +1,153 @@
+name: render-blender
+
+# Parallel Blender Eevee render (SMJ new visual style): one staged .blend
+# (blender/<scene>/scene.blend, staged with tools/prep-blender.sh), frame range
+# split across N GitHub-hosted runners. Each runner installs Blender 4.2.3
+# (official tarball, cached), renders ONLY its chunk headless under Xvfb with
+# Mesa software GL (llvmpipe — runners have no GPU; Eevee needs a GL context),
+# encodes the chunk to an H.264 segment (PNG frames are ~2.9 MB each and would
+# blow the artifact storage cap), verifies its frame count, and uploads the
+# segment artifact. Segments are pulled + concatenated on the VM with
+# tools/pull-blender.sh; grade/audio mux happen on the VM afterwards, exactly
+# like the other routes. Never mix farm chunks with VM/Box chunks in one
+# episode (software-GL builds can differ in grain).
+#
+# Frame numbers are Blender frames: 1-based, BOTH ends inclusive.
+
+on:
+  workflow_dispatch:
+    inputs:
+      scene:
+        description: "Scene folder under blender/ (staged first with tools/prep-blender.sh)"
+        required: true
+        type: string
+        default: proof-visual
+      start_frame:
+        description: "First frame (inclusive, 1-based)"
+        required: true
+        type: number
+        default: 1
+      end_frame:
+        description: "Last frame (inclusive)"
+        required: true
+        type: number
+        default: 375
+      chunks:
+        description: "How many parallel machines (max 20)"
+        required: false
+        default: 10
+        type: number
+      crf:
+        description: "Segment H.264 CRF (lower = bigger/closer to lossless)"
+        required: false
+        default: 14
+        type: number
+      taa:
+        description: "Eevee TAA render samples override (0 = keep the .blend's own setting)"
+        required: false
+        default: 0
+        type: number
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: plan
+        run: |
+          MATRIX=$(node -e '
+            const [s,e,n]=process.argv.slice(1).map(Number);
+            const total=e-s+1, per=Math.ceil(total/n), out=[];
+            for(let i=0;i<n;i++){const a=s+i*per; if(a>e)break; out.push({index:i,start:a,end:Math.min(e,a+per-1)});}
+            console.log(JSON.stringify(out));' "${{ inputs.start_frame }}" "${{ inputs.end_frame }}" "${{ inputs.chunks }}")
+          echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
+          echo "chunks: $MATRIX"
+
+  render:
+    needs: plan
+    # Pinned like the other workflows: ubuntu-latest moved to 26.04; stay on 24.04.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        chunk: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Blender 4.2.3
+        id: blender-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/blender-4.2.3
+          key: blender-4.2.3-linux-x64-ubuntu24
+
+      - name: Install Blender 4.2.3 (official tarball)
+        if: steps.blender-cache.outputs.cache-hit != 'true'
+        run: |
+          T0=$(date +%s)
+          curl -fsSL -o /tmp/blender.tar.xz \
+            https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
+          mkdir -p ~/blender-4.2.3
+          tar -xJf /tmp/blender.tar.xz -C ~/blender-4.2.3 --strip-components=1
+          echo "blender install: $(( $(date +%s) - T0 ))s"
+
+      - name: Install GL/Xvfb/ffmpeg deps
+        run: |
+          T0=$(date +%s)
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libegl1 libgl1 libgl1-mesa-dri \
+            libxkbcommon0 libsm6 libxrender1 libxfixes3 libxi6 ffmpeg
+          echo "apt deps: $(( $(date +%s) - T0 ))s"
+          ~/blender-4.2.3/blender --version | head -1
+          nproc; free -g | head -2
+
+      - name: Render chunk ${{ matrix.chunk.index }} (frames ${{ matrix.chunk.start }}-${{ matrix.chunk.end }})
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          mkdir -p out
+          TAA="${{ inputs.taa }}"
+          EXPR="import bpy; sc=bpy.context.scene; print('FARMCFG engine',sc.render.engine,'res',sc.render.resolution_x,sc.render.resolution_y,sc.render.resolution_percentage,'taa',sc.eevee.taa_render_samples,'mb',sc.render.use_motion_blur,sc.render.motion_blur_shutter,'view',sc.view_settings.view_transform,sc.view_settings.exposure)"
+          if [ "$TAA" != "0" ]; then
+            EXPR="$EXPR; sc.eevee.taa_render_samples=$TAA; print('FARMCFG taa override ->', $TAA)"
+          fi
+          T0=$(date +%s)
+          xvfb-run -a -s "-screen 0 1280x1024x24" \
+            ~/blender-4.2.3/blender -b "blender/${{ inputs.scene }}/scene.blend" \
+            --python-expr "$EXPR" \
+            -o "out/f_" -F PNG \
+            -s "${{ matrix.chunk.start }}" -e "${{ matrix.chunk.end }}" -a \
+            2>&1 | tee render.log | grep -E "FARMCFG|Fra:|Saved:|Error|error" | tail -20
+          T1=$(date +%s)
+          N=$(( ${{ matrix.chunk.end }} - ${{ matrix.chunk.start }} + 1 ))
+          echo "RENDER chunk ${{ matrix.chunk.index }}: $N frames in $((T1-T0))s = $(awk "BEGIN{printf \"%.1f\", ($T1-$T0)/$N}") s/frame (incl. scene load)"
+          ls out | wc -l
+
+      - name: Encode segment + verify frame count
+        run: |
+          N=$(( ${{ matrix.chunk.end }} - ${{ matrix.chunk.start }} + 1 ))
+          T0=$(date +%s)
+          ffmpeg -y -v error -framerate 30 -start_number "${{ matrix.chunk.start }}" \
+            -i "out/f_%04d.png" -frames:v "$N" \
+            -c:v libx264 -pix_fmt yuv420p -crf "${{ inputs.crf }}" -preset medium \
+            "seg-${{ matrix.chunk.index }}.mp4"
+          echo "encode: $(( $(date +%s) - T0 ))s, segment bytes: $(stat -c%s seg-${{ matrix.chunk.index }}.mp4)"
+          GOT=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 "seg-${{ matrix.chunk.index }}.mp4" | head -n 1 | tr -d '[:space:]')
+          echo "chunk ${{ matrix.chunk.index }}: $GOT / $N frames"
+          test "$GOT" = "$N"
+          # keep the chunk's first frame as a look-check still in the artifact
+          cp "out/f_$(printf %04d ${{ matrix.chunk.start }}).png" "still-${{ matrix.chunk.index }}.png"
+          grep -E "FARMCFG" render.log || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seg-blender-${{ inputs.scene }}-${{ matrix.chunk.index }}
+          path: |
+            seg-${{ matrix.chunk.index }}.mp4
+            still-${{ matrix.chunk.index }}.png
+          retention-days: 1
+          if-no-files-found: error

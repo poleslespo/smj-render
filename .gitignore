@@ -12,3 +12,6 @@ node_modules/
 projects/*/out/
 !projects/**/*.ts
 !projects/**/*.tsx
+
+# Blender farm payloads: staged .blend ships; outputs stay out.
+blender/*/out/
