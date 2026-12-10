@@ -121,7 +121,13 @@ jobs:
             --python-expr "$EXPR" \
             -o "out/f_" -F PNG \
             -s "${{ matrix.chunk.start }}" -e "${{ matrix.chunk.end }}" -a \
-            2>&1 | tee render.log | grep -E "FARMCFG|Fra:|Saved:|Error|error" | tail -20
+            2>&1 | tee render.log | python3 -u -c '
+          import sys, time
+          t0 = time.time()
+          for line in sys.stdin:
+              if "Saved:" in line or "FARMCFG" in line:
+                  print(f"[{time.time()-t0:8.1f}s] {line}", end="")
+          '
           T1=$(date +%s)
           N=$(( ${{ matrix.chunk.end }} - ${{ matrix.chunk.start }} + 1 ))
           echo "RENDER chunk ${{ matrix.chunk.index }}: $N frames in $((T1-T0))s = $(awk "BEGIN{printf \"%.1f\", ($T1-$T0)/$N}") s/frame (incl. scene load)"
