@@ -47,6 +47,11 @@ on:
         required: false
         default: 0
         type: number
+      shadow_off:
+        description: "Disable shadow casting on ALL lights (match shadow-off QC stills look; ep4 interior lights are wall/shade-blocked with shadows on)"
+        required: false
+        default: false
+        type: boolean
 
 jobs:
   plan:
@@ -114,6 +119,9 @@ jobs:
           EXPR="import bpy; sc=bpy.context.scene; print('FARMCFG engine',sc.render.engine,'res',sc.render.resolution_x,sc.render.resolution_y,sc.render.resolution_percentage,'taa',sc.eevee.taa_render_samples,'mb',sc.render.use_motion_blur,sc.render.motion_blur_shutter,'view',sc.view_settings.view_transform,sc.view_settings.exposure)"
           if [ "$TAA" != "0" ]; then
             EXPR="$EXPR; sc.eevee.taa_render_samples=$TAA; print('FARMCFG taa override ->', $TAA)"
+          fi
+          if [ "${{ inputs.shadow_off }}" = "true" ]; then
+            EXPR="$EXPR; [setattr(o.data,'use_shadow',False) for o in bpy.data.objects if o.type=='LIGHT']; print('FARMCFG shadow_off all lights')"
           fi
           T0=$(date +%s)
           xvfb-run -a -s "-screen 0 1280x1024x24" \
